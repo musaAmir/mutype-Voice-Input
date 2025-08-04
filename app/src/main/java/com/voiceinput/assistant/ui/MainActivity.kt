@@ -123,6 +123,8 @@ class MainActivity : AppCompatActivity() {
                 startActivityForResult(intent, VOICE_RECOGNITION_REQUEST_CODE)
             } else {
                 // Fallback to direct launch
+                // CONSISTENCY FIX: Reset state before launching to prevent double-tap issues
+                viewModel.startFreshRecordingSession()
                 val fallbackIntent = Intent(this, VoiceRecognitionActivityModern::class.java)
                 startActivity(fallbackIntent)
             }

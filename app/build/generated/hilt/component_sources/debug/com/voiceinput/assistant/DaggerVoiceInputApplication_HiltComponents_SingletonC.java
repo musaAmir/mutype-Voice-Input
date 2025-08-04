@@ -639,8 +639,8 @@ public final class DaggerVoiceInputApplication_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectVoiceInputApplication(VoiceInputApplication voiceInputApplication) {
-      injectVoiceInputApplication2(voiceInputApplication);
+    public void injectVoiceInputApplication(VoiceInputApplication arg0) {
+      injectVoiceInputApplication2(arg0);
     }
 
     @Override

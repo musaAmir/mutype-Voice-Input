@@ -90,7 +90,9 @@ class FloatingVoiceService : Service() {
     }
     
     private fun setupDragFunctionality() {
-        // FIXED: Improved touch handling to eliminate double-tap requirement
+        // FIXED: Simplified touch handling to eliminate double-tap requirement
+        var isDragging = false
+        
         floatingView?.setOnTouchListener { view, event ->
             val params = view.layoutParams as? WindowManager.LayoutParams
             
@@ -101,42 +103,36 @@ class FloatingVoiceService : Service() {
                     initialY = params?.y ?: 0
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
-                    true // Consume down events to ensure we get subsequent events
+                    isDragging = false
+                    true // Always consume down events
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    // Check if user is dragging or just clicking
+                    // Check if user is dragging
                     val deltaX = Math.abs(event.rawX - initialTouchX)
                     val deltaY = Math.abs(event.rawY - initialTouchY)
                     
-                    if (deltaX > 15 || deltaY > 15) {
+                    if (deltaX > 10 || deltaY > 10) {
                         // User is dragging - update position
+                        isDragging = true
                         params?.let {
                             it.x = initialX + (event.rawX - initialTouchX).toInt()
                             it.y = initialY + (event.rawY - initialTouchY).toInt()
                             windowManager?.updateViewLayout(view, it)
                         }
                     }
-                    true // Always consume move events during potential drag
+                    true // Always consume move events
                 }
                 MotionEvent.ACTION_UP -> {
-                    // Check if it was just a small movement (click)
-                    val deltaX = Math.abs(event.rawX - initialTouchX)
-                    val deltaY = Math.abs(event.rawY - initialTouchY)
-                    
-                    if (deltaX < 15 && deltaY < 15) {
+                    if (!isDragging) {
                         // It was a click - immediately trigger voice recognition
                         floatingButton?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                         startVoiceRecognition()
-                        return@setOnTouchListener true // Consume the event
                     }
-                    true // Consume up events to prevent conflicts
+                    true // Always consume up events
                 }
                 else -> false
             }
         }
-        
-        // REMOVED: Conflicting click listener on button itself to prevent double-handling
-        // The touch listener above handles both clicking and dragging
     }
     
     private fun startVoiceRecognition() {

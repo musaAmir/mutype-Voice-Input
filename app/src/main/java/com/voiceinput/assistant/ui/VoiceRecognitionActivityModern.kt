@@ -58,8 +58,8 @@ class VoiceRecognitionActivityModern : AppCompatActivity() {
         
         // Auto-start recording if configured (with small delay to ensure UI is ready)
         if (viewModel.isConfigured()) {
-            // Clear any previous transcription state first
-            viewModel.clearTranscription()
+            // CRITICAL FIX: Start with completely fresh state to prevent double-tap issues
+            viewModel.startFreshRecordingSession()
             // Add small delay to ensure views are initialized
             audioVisualizer.postDelayed({
                 startRecording()
@@ -99,7 +99,11 @@ class VoiceRecognitionActivityModern : AppCompatActivity() {
         if (isRecording) return
         
         isRecording = true
-        // viewModel.resetRecordingState() // Method doesn't exist in MainViewModel
+        // SAFETY FIX: Ensure ViewModel state is clean before starting new recording
+        // This provides extra protection against state sync issues
+        if (viewModel.isRecording.value) {
+            viewModel.startFreshRecordingSession()
+        }
         viewModel.startRecording()
         
         // Start audio visualizer animation
@@ -131,6 +135,9 @@ class VoiceRecognitionActivityModern : AppCompatActivity() {
             viewModel.stopRecording()
             audioVisualizer.stopAnimation()
         }
+        
+        // ADDITIONAL FIX: Reset state immediately when canceling
+        viewModel.startFreshRecordingSession()
         
         // Close activity without result
         setResult(Activity.RESULT_CANCELED)
@@ -214,5 +221,9 @@ class VoiceRecognitionActivityModern : AppCompatActivity() {
         if (::audioVisualizer.isInitialized) {
             audioVisualizer.stopAnimation()
         }
+        
+        // CRITICAL FIX: Reset ViewModel state when activity is destroyed
+        // This ensures the next voice recognition session starts with clean state
+        viewModel.startFreshRecordingSession()
     }
 }

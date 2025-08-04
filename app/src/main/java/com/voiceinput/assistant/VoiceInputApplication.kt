@@ -54,9 +54,7 @@ class VoiceInputApplication : Application() {
         lateinit var instance: VoiceInputApplication
             private set
     }
-}
-
-@Module
+}@Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
@@ -113,3 +111,4 @@ object AppModule {
         return retrofit.create(GeminiApiService::class.java)
     }
 }
+

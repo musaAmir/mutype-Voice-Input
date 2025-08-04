@@ -1,10 +1,27 @@
 {
     "logs": [
         {
-            "outputFile": "com.voiceinput.assistant.app-mergeDebugResources-42:/values-en-rAU/values-en-rAU.xml",
+            "outputFile": "com.voiceinput.assistant.app-mergeDebugResources-43:/values-en-rAU/values-en-rAU.xml",
             "map": [
                 {
-                    "source": "/Users/amirmusa/.gradle/caches/8.10.2/transforms/45a420f10f73719051ab5f844c2359a1/transformed/appcompat-1.6.1/res/values-en-rAU/values-en-rAU.xml",
+                    "source": "/Users/amirmusa/.gradle/caches/transforms-3/3e04b803b039580c5eb74aa2c072d986/transformed/preference-1.2.1/res/values-en-rAU/values-en-rAU.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8",
+                        "startColumns": "4,4,4,4,4,4,4",
+                        "startOffsets": "105,173,260,334,468,637,717",
+                        "endColumns": "67,86,73,133,168,79,75",
+                        "endOffsets": "168,255,329,463,632,712,788"
+                    },
+                    "to": {
+                        "startLines": "36,37,38,39,42,43,44",
+                        "startColumns": "4,4,4,4,4,4,4",
+                        "startOffsets": "3481,3549,3636,3710,4028,4197,4277",
+                        "endColumns": "67,86,73,133,168,79,75",
+                        "endOffsets": "3544,3631,3705,3839,4192,4272,4348"
+                    }
+                },
+                {
+                    "source": "/Users/amirmusa/.gradle/caches/transforms-3/95d24f1e905a1756df0d9cebc7f29fb7/transformed/appcompat-1.6.1/res/values-en-rAU/values-en-rAU.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -21,7 +38,7 @@
                     }
                 },
                 {
-                    "source": "/Users/amirmusa/.gradle/caches/8.10.2/transforms/56d2af813562ae32478c2df061af360c/transformed/core-1.12.0/res/values-en-rAU/values-en-rAU.xml",
+                    "source": "/Users/amirmusa/.gradle/caches/transforms-3/6be0f2a539629459d5f62611075dc20a/transformed/core-1.12.0/res/values-en-rAU/values-en-rAU.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9",
                         "startColumns": "4,4,4,4,4,4,4,4",
@@ -35,23 +52,6 @@
                         "startOffsets": "2762,2858,2960,3059,3158,3262,3365,3927",
                         "endColumns": "95,101,98,98,103,102,115,100",
                         "endOffsets": "2853,2955,3054,3153,3257,3360,3476,4023"
-                    }
-                },
-                {
-                    "source": "/Users/amirmusa/.gradle/caches/8.10.2/transforms/340e122fa49179e8a661eebacf435402/transformed/preference-1.2.1/res/values-en-rAU/values-en-rAU.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8",
-                        "startColumns": "4,4,4,4,4,4,4",
-                        "startOffsets": "105,173,260,334,468,637,717",
-                        "endColumns": "67,86,73,133,168,79,75",
-                        "endOffsets": "168,255,329,463,632,712,788"
-                    },
-                    "to": {
-                        "startLines": "36,37,38,39,42,43,44",
-                        "startColumns": "4,4,4,4,4,4,4",
-                        "startOffsets": "3481,3549,3636,3710,4028,4197,4277",
-                        "endColumns": "67,86,73,133,168,79,75",
-                        "endOffsets": "3544,3631,3705,3839,4192,4272,4348"
                     }
                 }
             ]

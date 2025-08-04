@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.voiceinput.assistant.app-mergeDebugResources-42:/values-v16/values-v16.xml",
+            "outputFile": "com.voiceinput.assistant.app-mergeDebugResources-43:/values-v16/values-v16.xml",
             "map": [
                 {
-                    "source": "/Users/amirmusa/.gradle/caches/8.10.2/transforms/45a420f10f73719051ab5f844c2359a1/transformed/appcompat-1.6.1/res/values-v16/values-v16.xml",
+                    "source": "/Users/amirmusa/.gradle/caches/transforms-3/95d24f1e905a1756df0d9cebc7f29fb7/transformed/appcompat-1.6.1/res/values-v16/values-v16.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -23,7 +23,7 @@
                     }
                 },
                 {
-                    "source": "/Users/amirmusa/.gradle/caches/8.10.2/transforms/56d2af813562ae32478c2df061af360c/transformed/core-1.12.0/res/values-v16/values-v16.xml",
+                    "source": "/Users/amirmusa/.gradle/caches/transforms-3/6be0f2a539629459d5f62611075dc20a/transformed/core-1.12.0/res/values-v16/values-v16.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
