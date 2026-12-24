@@ -51,8 +51,6 @@ private fun form(wav: ByteArray, fields: List<Pair<String, String>>, audioField:
     return form.addFormDataPart(audioField, "recording.wav", wav.toRequestBody(WAV)).build()
 }
 
-
-
 private fun parse(body: String): JsonObject = JsonParser.parseString(body).asJsonObject
 
 /** Most providers answer with the text in a field called "text". */

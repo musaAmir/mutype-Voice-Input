@@ -55,7 +55,7 @@ of our own otherwise or when turned off. English only. The app is called mutype 
 | Google Cloud Speech | `latest_long` | one, required | phrase hints |
 | Google Gemini | `gemini-transcribe-1` | `language_codes` | `custom_vocabulary` |
 | ElevenLabs | `scribe_v3` | `language_code` + `secondary_language_codes` | `keyterms` |
-| Mistral | `voxtral-mini-transcribe-3` | `language`, if exactly one | `context_bias` |
+| Mistral | `voxtral-mini-transcribe-3` | `language` for one, `languages` for two to five | `context_bias` |
 | Deepgram | `nova-3`, `language=multi` | `language_hint` | `keyterm` |
 | AssemblyAI | `universal-3-6-pro`, direct endpoint | `language_codes` | `keyterms_prompt` |
 | Own server | typed by the user, OpenAI's format | `language`, if exactly one | `prompt` |
@@ -90,3 +90,6 @@ Unit tests for every provider's request and answer against a local server, setti
 vocabulary and sessions. On an emulator: first start, the guide, another app asking for speech and getting text back,
 cancel, rotation, no network, denied microphone, floating button, light, dark, black, large text.
 Not possible without the user: real API keys, a real voice, and updating a signed 1.1 installation.
+
+Checked on 2026-12-24 on an Android 13 emulator with a stand-in provider and a made-up voice. Other Android
+versions, real providers and a real phone remain.

@@ -1,204 +1,109 @@
-# 🎤 Voice Input Assistant - Android
+# mutype
 
-A modern, AI-powered voice input replacement for Android that works system-wide across all apps. Transform your voice into text using powerful AI models with a beautiful, intuitive interface.
+Talk instead of typing on Android. Tap the microphone in your keyboard or app, speak, and the text lands where you were writing. You choose who turns the speech into text, with your own API key.
 
-![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/kotlin-%237F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white)
+<p>
+  <img src="images/guide.png" width="24%" alt="The welcome guide: Talk instead of typing">
+  <img src="images/overlay.png" width="24%" alt="The panel that listens, with sound waves, language, Cancel and Done">
+  <img src="images/home.png" width="24%" alt="The home screen with a large Dictate button and recent texts">
+  <img src="images/providers.png" width="24%" alt="The list of providers">
+</p>
 
-## ✨ Features
+## What it does
 
-### 🎯 **System-Wide Voice Input**
-- Replace your typing on keyboard with AI-powered voice input, increase productivity and typing speed!
-- Works as the phone's voice input in apps and keyboards that ask Android for one
-- Floating button on top of any app: speak, then paste the text where you want it
+- **Opens from the microphone you already have.** mutype is a voice input app for Android, so keyboards and apps that ask Android for one open it, and it gives the text back to them.
+- **Nine ways to turn speech into text.** Groq, OpenAI, Google Gemini, ElevenLabs, Mistral, Deepgram, AssemblyAI, Google Cloud Speech, or your own server.
+- **Several languages.** Choose the ones you speak, or change language in the middle of a recording.
+- **Vocabulary.** Names and words that are often misspelled are sent along as a hint.
+- **History.** Search, copy and share earlier texts. Only text, only on the phone, and you can turn it off.
+- **Floating button.** An extra for keyboards that don't open other voice apps. The text is copied, and you paste it.
+- **Light, dark or black**, in the phone's own colors on Android 12 and later.
 
-### 🤖 **Multiple AI Models**
-- **OpenAI GPT-Transcribe**: Follows speech that mixes several languages, such as Swedish and English
-- **Google Cloud Speech**: Fast and efficient processing  
-- **Groq Whisper Large V3**: Super fast and efficient models.
-### 🎨 **Modern UI/UX**
-- Material Design 3 components
-- Animated voice visualizer with 4 synchronized bars
-- Real-time recording indicators
-- Smooth transitions and micro-interactions
-- Rounded overlay with clean, minimal design
+## Get started
 
-### 🔧 **Smart Features**¬º
-- **Tap-to-stop**: Touch anywhere on the animation to stop recording
-- **Auto-start recording**: Configurable automatic recording when overlay opens
-- **Processing feedback**: Clear visual indicators during transcription
-- **Error handling**: If the connection fails, tap to send the same recording again
-- **No made-up text**: A silent recording is not sent, so the model can't invent words
-- **Theme support**: Multiple UI themes
+There is no ready-made download yet, so [build the app](#build-it) first. It needs Android 7.0 or later.
 
-### 🔒 **Privacy**
-- API keys are encrypted with a key that stays on the phone, and left out of backups
-- Each key is only sent to its own provider
-- Recordings stay in memory and are never saved as files. Cancel throws them away unsent
+A guide takes you through the rest the first time you open mutype:
 
-## 📱 Screenshots
-Main screen:
-![Voice Input Assistant Screenshot 1](images/rm1.jpg)
-Voice input overlay:
-![Voice Input Assistant Screenshot 2](images/rm2.jpg)
+1. Choose a provider and paste a key. The app checks that it works.
+2. Allow the microphone.
+3. Make mutype your voice app: pick mutype in Android's list, then **Always**.
+4. Try it.
 
-## 🚀 Quick Start
+Then tap the microphone in your keyboard, speak, and tap **Done**. Tapping outside the panel also means done. **Cancel** or Back throws the recording away without sending it.
 
-### Prerequisites
-- Android 7.0 (API level 24) or higher
-- Microphone permission
-- System overlay permission, for the floating button
-- Internet connection for AI processing
+**Does your keyboard open mutype?** The keyboard has to let another app listen. SwiftKey does. Gboard and Samsung Keyboard use their own voice typing, so use the floating button with them.
 
-### Installation
+## Providers
 
-1. **Download the APK** from the [Releases](../../releases) page (currently not available, requires building yourself)
-2. **Enable "Install from unknown sources"** in your device settings
-3. **Install the APK** and grant required permissions
-4. **Configure your AI model** in the app settings
-5. **Turn on the floating button** on the main screen to use it in every app
+| Provider | Model | Languages at once | Longest recording | Get a key |
+|---|---|---|---|---|
+| Groq | Whisper Large v3 Turbo, Whisper Large v3 | One, or auto-detect | 10 min | [console.groq.com](https://console.groq.com/keys) |
+| OpenAI | GPT-Transcribe | Several | 10 min | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Google Gemini | Gemini Transcribe 1 | Several | 6 min | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| ElevenLabs | Scribe v3 | Several | 10 min | [elevenlabs.io](https://elevenlabs.io/app/settings/api-keys) |
+| Mistral | Voxtral Mini Transcribe 3 | Up to five | 10 min | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+| Deepgram | Nova-3 | Several | 10 min | [console.deepgram.com](https://console.deepgram.com/) |
+| AssemblyAI | Universal-3.6 Pro | Several | 10 min | [assemblyai.com](https://www.assemblyai.com/dashboard/api-keys) |
+| Google Cloud Speech | Speech-to-Text | One | 55 s | [console.cloud.google.com](https://console.cloud.google.com/apis/credentials) |
+| Your own server | Any that speaks OpenAI's format | One, or auto-detect | 10 min | Only if your server needs one |
 
-### Setup Guide
+You pay the provider directly, by its own prices. ElevenLabs charges extra when vocabulary is sent.
 
-1. **Choose your AI provider** (OpenAI, Google or Groq)
-2. **Add your API key** in the settings
-3. **Test the voice input** using the in-app test feature
-4. **Choose the languages you speak**, or leave it on auto-detect
+Your own server needs an `https` address, unless it is on your own network, such as `http://192.168.1.5:8000`.
 
-## 🛠️ Configuration
+## Privacy
 
-### Current Supported AI Models
+- mutype has no server, no account and no tracking.
+- The microphone is on only while the panel says Listening.
+- A recording is kept in memory, sent to the provider you chose, and then forgotten. It is never saved as a file. The provider's own terms say what happens to it there.
+- A silent recording isn't sent, so the model can't invent words.
+- API keys are encrypted with a key that stays on the phone. Each one is sent only to its own provider.
+- Keys and history are left out of backups.
 
-| Provider | Model | Languages | Speed | Accuracy |
-|----------|-------|-----------|-------|----------|
-| OpenAI | GPT-Transcribe | 99+ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| Google | Cloud Speech | 100+ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
-| Groq| Whisper Large v3 | 85+ | ⭐⭐⭐⭐⭐  | ⭐⭐⭐⭐ |
+## Updating from 1.1
 
-OpenAI turns off Whisper v1, GPT-4o Transcribe and GPT-4o Mini Transcribe on
-[February 26, 2027](https://developers.openai.com/api/docs/deprecations). Choose GPT-Transcribe instead.
+Your key, model, language and theme are kept if you install over the old app. Android may ask once more which app to use for voice input: pick mutype and **Always**. OpenAI's older models [stop working on February 26, 2027](https://developers.openai.com/api/docs/deprecations), so they are replaced by GPT-Transcribe.
 
-### API Key Setup
+## Build it
 
-#### OpenAI
-1. Get your API key from [OpenAI Platform](https://platform.openai.com/api-keys)
-2. Add it in Settings > AI Configuration > OpenAI API Key
-
-#### Google Cloud Speech
-1. Turn on the Speech-to-Text API in Google Cloud, then make an API key under APIs & Services > Credentials
-2. Add it in Settings > AI Configuration > Google API Key
-
-#### Groq
-1. Get your API key from [Groq Console](https://console.groq.com/keys)
-2. Add it in Settings > AI Configuration > Groq API Key
-
-
-## 🏗️ Architecture
-
-### Tech Stack
-- **Language**: Kotlin
-- **UI Framework**: Android Views with Material Design 3
-- **Architecture**: MVVM with ViewModels and LiveData
-- **Dependency Injection**: Hilt
-- **Networking**: Retrofit + OkHttp
-- **Audio Processing**: Android AudioRecord
-- **Animations**: Custom Canvas drawing + ValueAnimator
-
-### Key Components
-- **VoiceRecognitionActivityModern**: Main overlay interface
-- **AudioVisualizerView**: Custom animated voice bars
-- **VoiceInputRepository**: AI model integration
-- **ConfigurationManager**: Settings and preferences
-- **FloatingVoiceService**: System overlay service
-
-## 🎨 UI Components
-
-### Voice Visualizer
-- 4 synchronized animated bars
-- Real-time amplitude visualization
-- Smooth transitions and organic movement
-- Tap-to-stop functionality
-
-
-## 🔧 Development
-
-### Building from Source
+You need JDK 17 and the Android SDK.
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/voice-input-assistant.git
-cd voice-input-assistant
-
-# Build debug APK
-./gradlew assembleDebug
-
-# Build release APK
-./gradlew assembleRelease
+git clone https://github.com/musaAmir/mutype-Voice-Input.git
+cd mutype-Voice-Input
+./gradlew installDebug
 ```
 
-### Tests
+`installDebug` puts the app on a phone that is connected with USB debugging. Add `-PtrialApp` to install it beside the one you have, as "mutype trial".
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-They cover recording, cancelling, retrying, silence, settings and key storage, and need no phone.
+The tests need no phone and no API keys. They check what is sent to every provider, recording, cancelling, retrying, settings, history and key storage.
 
-### Requirements
-- Android Studio Arctic Fox or newer
-- JDK 11 or 17
-- Android SDK 34
-- Gradle 8.0+
+### Where things are
 
-### Project Structure
-```
-app/
-├── src/main/
-│   ├── java/com/voiceinput/assistant/
-│   │   ├── ui/                 # Activities and custom views
-│   │   ├── data/               # Repositories and data sources
-│   │   ├── viewmodels/         # ViewModels
-│   │   └── services/           # Background services
-│   └── res/
-│       ├── layout/             # XML layouts
-│       ├── drawable/           # Vector drawables and shapes
-│       └── values/             # Themes, colors, strings
-```
+The app is written in Kotlin with Jetpack Compose. Everything is under `app/src/main/java/com/voiceinput/assistant/`:
 
-## 🤝 Contributing
+| Folder | What it holds |
+|---|---|
+| `ui/` | The screens. `VoiceRecognitionActivityModern` is the panel that Android opens. |
+| `data/network/` | One request and answer format per provider, in `SpeechApi.kt` |
+| `data/audio/` | The microphone and the WAV format |
+| `data/repository/` | Settings, encrypted keys, and one dictation from start to text |
+| `data/history/` | The saved texts |
+| `services/` | The floating button |
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
+To add a provider, add it to `Provider` and `AIModel` in `data/model/VoiceInputConfig.kt`, describe its request in `SpeechApi.kt`, and add a test in `SpeechApiTest.kt`.
 
-### Development Setup
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## Contributing
 
-## 📄 License
+Bug reports and ideas are welcome in [Issues](../../issues). For a code change, make a branch, run the tests, and open a pull request.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Email: ml.amirmusa@gmail.com
 
-## 📞 Support
+## License
 
-- 🐛 **Bug Reports**: [Issues](../../issues)
-- 💡 **Feature Requests**: [Issues](../../issues)
-- 📧 **Email**: ml.amirmusa@gmail.com
-- 💬 **Discussions**: [GitHub Discussions](../../discussions)
-
-## 🔮 Roadmap
-
-- [ ] Offline voice recognition support
-- [ ] Voice commands and shortcuts
-- [ ] Multi-language switching
-- [ ] Voice training and personalization
-- [ ] Integration with more AI providers
-
----
-
-<div align="center">
-
-**⭐ Star this repository if you find it helpful!**
-
-</div>
+[MIT](LICENSE)
