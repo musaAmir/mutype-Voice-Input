@@ -17,9 +17,18 @@ android {
         versionName "1.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders = [appLabel: "@string/app_name"]
     }
 
     buildTypes {
+        debug {
+            // Set by the build on GitHub: an app to try that installs beside the real one.
+            if (project.hasProperty('trialApp')) {
+                applicationIdSuffix '.trial'
+                versionNameSuffix '-trial'
+                manifestPlaceholders = [appLabel: "mutype trial"]
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
