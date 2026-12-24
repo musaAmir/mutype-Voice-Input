@@ -4,15 +4,20 @@ import android.os.Bundle
 import android.view.View
 import android.widget.*
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.voiceinput.assistant.data.model.AIModel
+import com.voiceinput.assistant.data.model.Languages
 import com.voiceinput.assistant.data.repository.ConfigurationManager
+import com.voiceinput.assistant.services.FloatingButton
 import com.voiceinput.assistant.viewmodels.SettingsViewModel
 import com.voiceinput.assistant.viewmodels.SettingsUiState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class SettingsActivity : AppCompatActivity() {
@@ -23,11 +28,13 @@ class SettingsActivity : AppCompatActivity() {
     lateinit var configManager: ConfigurationManager
 
     private lateinit var modelSpinner: Spinner
-    private lateinit var languageSpinner: Spinner
+    private lateinit var languageButton: Button
     private lateinit var apiKeyEditText: EditText
     private lateinit var temperatureSeekBar: SeekBar
     private lateinit var saveButton: Button
     private lateinit var testButton: Button
+    private lateinit var floatingToggle: CheckBox
+    private var waitingForPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,8 +108,9 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(apiKeyLabel)
         
         apiKeyEditText = EditText(this).apply {
-            hint = "Enter your API key (sk-... or gsk-...)"
-            inputType = android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            // Without the text class, Android shows the key in full.
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -113,26 +121,29 @@ class SettingsActivity : AppCompatActivity() {
 
         // Language
         val languageLabel = TextView(this).apply { 
-            text = "Language:"
+            text = "Languages you speak:"
             textSize = 14f
             setPadding(0, 24, 0, 8)
         }
         layout.addView(languageLabel)
         
-        languageSpinner = Spinner(this).apply {
-            val adapter = ArrayAdapter(
-                this@SettingsActivity,
-                android.R.layout.simple_spinner_item,
-                viewModel.getLanguageDisplayNames()
-            )
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            this.adapter = adapter
+        languageButton = Button(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, 0, 16) }
+            )
+            setOnClickListener { chooseLanguages() }
         }
-        layout.addView(languageSpinner)
+        layout.addView(languageButton)
+
+        val languageHelp = TextView(this).apply {
+            text = "GPT-Transcribe can follow several languages in one recording. " +
+                "The other Whisper and GPT models detect the language if you choose more than one. " +
+                "Google uses only one."
+            textSize = 12f
+            setPadding(0, 8, 0, 16)
+        }
+        layout.addView(languageHelp)
 
         // Temperature
         val tempLabel = TextView(this).apply { 
@@ -152,6 +163,7 @@ class SettingsActivity : AppCompatActivity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     tempLabel.text = "Temperature: ${progress / 100f}"
+                    if (fromUser) viewModel.onTemperatureChanged(progress / 100f)
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
@@ -265,7 +277,7 @@ class SettingsActivity : AppCompatActivity() {
         layout.addView(delaySeekBar)
 
         // Floating Button Toggle
-        val floatingToggle = CheckBox(this).apply {
+        floatingToggle = CheckBox(this).apply {
             text = "Enable system-wide floating voice button"
             textSize = 14f
             isChecked = configManager.getFloatingButtonEnabled()
@@ -274,14 +286,11 @@ class SettingsActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(0, 16, 0, 24) }
             setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked && !android.provider.Settings.canDrawOverlays(this@SettingsActivity)) {
-                    // Request overlay permission
-                    val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                    intent.data = android.net.Uri.parse("package:${this@SettingsActivity.packageName}")
-                    startActivity(intent)
-                    this.isChecked = false
+                if (isChecked && !FloatingButton.canShow(this@SettingsActivity)) {
+                    waitingForPermission = true
+                    startActivity(FloatingButton.permissionScreen(this@SettingsActivity))
                 } else {
-                    configManager.setFloatingButtonEnabled(isChecked)
+                    FloatingButton.setEnabled(this@SettingsActivity, configManager, isChecked)
                 }
             }
         }
@@ -310,8 +319,12 @@ class SettingsActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(0, 0, 0, 16) }
             setOnClickListener {
+                isEnabled = false
+                text = "Testing..."
                 lifecycleScope.launch {
                     viewModel.testConnection()
+                    text = "Test Connection"
+                    isEnabled = viewModel.uiState.value.canTestConnection
                 }
             }
         }
@@ -325,12 +338,7 @@ class SettingsActivity : AppCompatActivity() {
             )
             setOnClickListener {
                 lifecycleScope.launch {
-                    viewModel.saveSettings(
-                        selectedModelIndex = modelSpinner.selectedItemPosition,
-                        apiKey = apiKeyEditText.text.toString(),
-                        selectedLanguageIndex = languageSpinner.selectedItemPosition,
-                        temperature = temperatureSeekBar.progress / 100f
-                    )
+                    viewModel.saveSettings()
                 }
             }
         }
@@ -346,6 +354,12 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupListeners() {
         apiKeyEditText.doOnTextChanged { text, _, _, _ ->
             viewModel.updateApiKey(text.toString())
+        }
+        modelSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                viewModel.onModelSelected(position)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
     }
 
@@ -363,24 +377,53 @@ class SettingsActivity : AppCompatActivity() {
                         Toast.makeText(this@SettingsActivity, "Settings saved successfully!", Toast.LENGTH_SHORT).show()
                         finish()
                     }
-                    else -> {
-                        Toast.makeText(this@SettingsActivity, "Connection test completed", Toast.LENGTH_SHORT).show()
-                    }
+                    is SettingsViewModel.Event.TestConnectionSuccess ->
+                        Toast.makeText(this@SettingsActivity, "It works. Remember to save.", Toast.LENGTH_SHORT).show()
+                    is SettingsViewModel.Event.Failed ->
+                        Toast.makeText(this@SettingsActivity, event.message, Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
-    private fun updateUI(state: SettingsUiState) {
-        modelSpinner.setSelection(state.selectedModelIndex)
-        languageSpinner.setSelection(state.selectedLanguageIndex)
-        temperatureSeekBar.progress = (state.temperature * 100).toInt()
+    override fun onResume() {
+        super.onResume()
+        // Back from the system screen: finish what the user asked for, if they allowed it.
+        if (waitingForPermission) {
+            waitingForPermission = false
+            FloatingButton.setEnabled(this, configManager, FloatingButton.canShow(this))
+            floatingToggle.isChecked = configManager.getFloatingButtonEnabled()
+        }
+    }
 
+    private fun chooseLanguages() {
+        val chosen = viewModel.uiState.value.languages.toMutableSet()
+        AlertDialog.Builder(this)
+            .setTitle("Languages you speak")
+            .setMultiChoiceItems(
+                Languages.all.map { it.displayName }.toTypedArray(),
+                Languages.all.map { it.code in chosen }.toBooleanArray()
+            ) { _, index, isChecked ->
+                val code = Languages.all[index].code
+                if (isChecked) chosen.add(code) else chosen.remove(code)
+            }
+            .setPositiveButton("Done") { _, _ -> viewModel.onLanguagesSelected(chosen.toList()) }
+            .setNeutralButton("Auto-detect") { _, _ -> viewModel.onLanguagesSelected(emptyList()) }
+            .show()
+    }
+
+    private fun updateUI(state: SettingsUiState) {
+        modelSpinner.setSelection(viewModel.indexOf(state.model))
+        languageButton.text = Languages.describe(state.languages)
+        temperatureSeekBar.progress = (state.temperature * 100).roundToInt()
+        // GPT-Transcribe has no such setting.
+        temperatureSeekBar.isEnabled = state.model != AIModel.GPT_TRANSCRIBE
+
+        apiKeyEditText.hint = "${state.model.apiKeyLabel} (${state.model.apiKeyHint})"
         if (apiKeyEditText.text.toString() != state.apiKey) {
             apiKeyEditText.setText(state.apiKey)
         }
 
-        saveButton.isEnabled = state.canTestConnection
         testButton.isEnabled = state.canTestConnection
     }
 }

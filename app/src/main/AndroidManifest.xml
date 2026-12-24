@@ -41,6 +41,7 @@
         <activity
             android:name=".ui.VoiceRecognitionActivity"
             android:exported="true"
+            android:label="@string/classic_overlay_name"
             android:theme="@style/Theme.VoiceInputAssistant.Overlay"
             android:excludeFromRecents="true"
             android:taskAffinity=""

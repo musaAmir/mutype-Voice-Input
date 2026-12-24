@@ -1,56 +1,74 @@
 package com.voiceinput.assistant.viewmodels
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.VoiceInputRepository
+import com.voiceinput.assistant.data.repository.VoiceSession
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Holds the dictation of one screen. It survives rotation, and ends when the screen closes. */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val repository: VoiceInputRepository,
     private val configManager: ConfigurationManager
 ) : ViewModel() {
 
-    val transcriptionState = repository.transcriptionState
+    private val _transcriptionState = MutableStateFlow<TranscriptionResult?>(null)
 
-    val isRecording = MutableStateFlow(false)
+    /** Null until something has been recorded. */
+    val transcriptionState: StateFlow<TranscriptionResult?> = _transcriptionState.asStateFlow()
+
+    private val _isRecording = MutableStateFlow(false)
+    val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
+
+    private var session: VoiceSession? = null
+    private var updates: Job? = null
 
     fun startRecording() {
-        isRecording.value = true
-        repository.startRecording()
+        if (_isRecording.value) return
+        cancel()
+        val started = repository.startSession()
+        session = started
+        show(started.state.value)
+        updates = viewModelScope.launch { started.state.collect(::show) }
     }
 
+    /** Ends the recording and transcribes it. */
     fun stopRecording() {
-        isRecording.value = false
-        repository.stopRecording()
+        session?.stop()
     }
 
-    fun clearTranscription() {
-        repository.clearTranscription()
+    /** Throws the recording away without sending it. */
+    fun cancel() {
+        updates?.cancel()
+        session?.cancel()
+        session = null
+        show(null)
     }
 
-    fun startFreshRecordingSession() {
-        // Reset any previous state for a clean recording session
-        repository.resetRecordingState()
-        isRecording.value = false
+    /** Sends the recording again after a failed attempt. */
+    fun retry() {
+        session?.retry()
     }
 
-    fun onPermissionsGranted() {
-        // can be used to trigger something once permissions are granted
+    fun getCurrentModelDisplay(): String = "Model: ${configManager.getSelectedModel().displayName}"
+
+    fun isConfigured(): Boolean = configManager.isConfigured()
+
+    override fun onCleared() {
+        cancel()
     }
 
-    fun getCurrentModelDisplay(): String {
-        val config = configManager.getCurrentConfig()
-        return if (config != null) {
-            "Model: ${config.model.displayName}"
-        } else {
-            "No model configured."
-        }
-    }
-
-    fun isConfigured(): Boolean {
-        return configManager.isConfigured()
+    private fun show(result: TranscriptionResult?) {
+        _isRecording.value = result is TranscriptionResult.Recording
+        _transcriptionState.value = result
     }
 }

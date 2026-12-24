@@ -1,179 +1,136 @@
 package com.voiceinput.assistant.data.repository
 
-import com.voiceinput.assistant.data.audio.AudioRecorder
-import com.voiceinput.assistant.data.model.AIModel
+import com.voiceinput.assistant.data.audio.AudioSpec
+import com.voiceinput.assistant.data.audio.Microphone
+import com.voiceinput.assistant.data.audio.MicrophoneException
+import com.voiceinput.assistant.data.audio.SpeechDetector
+import com.voiceinput.assistant.data.audio.Take
+import com.voiceinput.assistant.data.audio.WavEncoder
 import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.data.model.VoiceInputConfig
-import com.voiceinput.assistant.data.network.OpenAIApiClient
-import com.voiceinput.assistant.data.network.OpenAIApiService
-import com.voiceinput.assistant.data.network.GroqApiClient
-import com.voiceinput.assistant.data.network.GroqApiService
-import com.voiceinput.assistant.data.network.GeminiApiService
-import com.voiceinput.assistant.data.network.GeminiApiClient
+import com.voiceinput.assistant.data.network.Transcriber
+import com.voiceinput.assistant.data.network.TranscriptionException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileOutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class VoiceInputRepository @Inject constructor(
-    private val apiService: OpenAIApiService,
-    private val groqApiService: GroqApiService,
-    private val geminiApiService: GeminiApiService,
-    private val audioRecorder: AudioRecorder,
-    private val configManager: ConfigurationManager
+/** Starts dictations. Only one can use the microphone at a time. */
+class VoiceInputRepository(
+    private val microphone: Microphone,
+    private val transcriber: Transcriber,
+    private val currentConfig: () -> VoiceInputConfig
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var latest: VoiceSession? = null
 
-    private val _transcriptionState = MutableStateFlow<TranscriptionResult?>(null)
-    val transcriptionState: StateFlow<TranscriptionResult?> = _transcriptionState
-    private var isRecording = false
+    /** Starts recording. A dictation that is still going is cancelled first. */
+    @Synchronized
+    fun startSession(): VoiceSession {
+        latest?.cancel()
+        return VoiceSession(scope, microphone, transcriber, currentConfig()).also {
+            latest = it
+            it.start()
+        }
+    }
 
-    fun startRecording() {
-        if (isRecording) return
-        
-        // Clear any previous state first
-        _transcriptionState.value = null
-        
-        isRecording = true
-        CoroutineScope(Dispatchers.IO).launch {
+    /** Sends a moment of silence, which fails in the same way as a real dictation would. */
+    suspend fun testConnection(config: VoiceInputConfig) {
+        transcriber.transcribe(WavEncoder.encode(ByteArray(AudioSpec.bytesFor(seconds = 1))), config)
+    }
+}
+
+/**
+ * One dictation: record, then transcribe. The audio is only ever in memory, and whoever
+ * started a dictation can't be affected by an earlier one that is being closed.
+ */
+class VoiceSession internal constructor(
+    private val scope: CoroutineScope,
+    microphone: Microphone,
+    private val transcriber: Transcriber,
+    private val config: VoiceInputConfig
+) {
+    private val take = Take(microphone, AudioSpec.bytesFor(config.model.provider.maxSeconds))
+    private val _state = MutableStateFlow<TranscriptionResult>(TranscriptionResult.Recording)
+    private var job: Job? = null
+    private var cancelled = false
+
+    /** Audio that could not be sent, for [retry]. */
+    private var unsent: ByteArray? = null
+
+    val state: StateFlow<TranscriptionResult> = _state.asStateFlow()
+
+    internal fun start() = run {
+        if (config.apiKey.isEmpty()) {
+            fail("No API key yet.\nAdd one in Settings.")
+            return@run
+        }
+        val pcm = take.record()
+        publish(TranscriptionResult.Processing)
+        if (SpeechDetector.hasSpeech(pcm)) {
+            send(WavEncoder.encode(pcm))
+        } else {
+            publish(TranscriptionResult.Success(""))
+        }
+    }
+
+    /** Ends the recording and transcribes it. */
+    fun stop() = take.finish()
+
+    /** Turns off the microphone and throws the audio away. Nothing is sent after this. */
+    @Synchronized
+    fun cancel() {
+        cancelled = true
+        unsent = null
+        job?.cancel()
+    }
+
+    /** Sends the same recording again after an error with canRetry. */
+    @Synchronized
+    fun retry() {
+        val wav = unsent ?: return
+        unsent = null
+        publish(TranscriptionResult.Processing)
+        run { send(wav) }
+    }
+
+    private suspend fun send(wav: ByteArray) {
+        try {
+            publish(TranscriptionResult.Success(transcriber.transcribe(wav, config)))
+        } catch (e: TranscriptionException) {
+            fail(e.message, wav.takeIf { e.canRetry })
+        }
+    }
+
+    @Synchronized
+    private fun run(work: suspend () -> Unit) {
+        if (cancelled) return
+        job = scope.launch {
             try {
-                audioRecorder.startRecording()
+                work()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: MicrophoneException) {
+                fail(e.message ?: "The microphone could not be used.")
             } catch (e: Exception) {
-                isRecording = false
-                _transcriptionState.value = TranscriptionResult.Error("Failed to start recording: ${e.message}")
+                fail("Something went wrong.\nPlease try again.")
             }
         }
     }
 
-    fun stopRecording() {
-        if (!isRecording) return
-        isRecording = false
-        CoroutineScope(Dispatchers.IO).launch {
-            _transcriptionState.value = TranscriptionResult.Processing
-            try {
-                val audioData = audioRecorder.stopRecording()
-                if (audioData.isEmpty()) {
-                    _transcriptionState.value = TranscriptionResult.Error("No audio data recorded.")
-                    return@launch
-                }
-
-                val config = configManager.getCurrentConfig()
-                if (config == null || config.apiKey.isEmpty()) {
-                    _transcriptionState.value = TranscriptionResult.Error("API Key not configured. Please configure in Settings.")
-                    return@launch
-                }
-
-                // Create temporary file from audio data
-                val tempFile = File.createTempFile("audio_", ".wav")
-                tempFile.deleteOnExit()
-                FileOutputStream(tempFile).use { fos ->
-                    fos.write(audioData)
-                }
-
-                val result = when (config.model) {
-                    AIModel.WHISPER_1,
-                    AIModel.GPT_4O_TRANSCRIBE,
-                    AIModel.GPT_4O_MINI_TRANSCRIBE -> transcribeWithWhisper(tempFile, config)
-                    AIModel.GROQ_WHISPER_LARGE_V3,
-                    AIModel.GROQ_WHISPER_LARGE_V3_TURBO -> transcribeWithGroq(tempFile, config)
-                    AIModel.GEMINI_SPEECH -> transcribeWithGemini(tempFile, config)
-                    else -> TranscriptionResult.Error("Model not supported")
-                }
-                _transcriptionState.value = result
-
-                // Clean up temp file
-                tempFile.delete()
-            } catch (e: Exception) {
-                _transcriptionState.value = TranscriptionResult.Error("Transcription failed: ${e.message}")
-            }
-        }
+    @Synchronized
+    private fun fail(message: String, retryWith: ByteArray? = null) {
+        if (!cancelled) unsent = retryWith
+        publish(TranscriptionResult.Error(message, canRetry = retryWith != null))
     }
 
-    fun clearTranscription() {
-        _transcriptionState.value = null
-    }
-
-    fun resetRecordingState() {
-        // Ensure clean state for new recording session
-        isRecording = false
-        _transcriptionState.value = null
-    }
-
-    private suspend fun transcribeWithWhisper(
-        audioFile: File,
-        config: VoiceInputConfig
-    ): TranscriptionResult {
-        val filePart = OpenAIApiClient.create(audioFile)
-        val modelPart = OpenAIApiClient.createPartFromString(config.model.id)
-        val languagePart = if (config.language != "auto") OpenAIApiClient.createPartFromString(config.language) else null
-        val tempPart = OpenAIApiClient.createPartFromString(config.temperature.toString())
-
-        val response = apiService.transcribeWithWhisper(
-            authorization = "Bearer ${config.apiKey}",
-            file = filePart,
-            model = modelPart,
-            language = languagePart,
-            temperature = tempPart
-        )
-        return TranscriptionResult.Success(response.text)
-    }
-
-    private suspend fun transcribeWithGroq(
-        audioFile: File,
-        config: VoiceInputConfig
-    ): TranscriptionResult {
-        val filePart = GroqApiClient.create(audioFile)
-        val modelPart = GroqApiClient.createPartFromString(config.model.id)
-        val languagePart = if (config.language != "auto") GroqApiClient.createPartFromString(config.language) else null
-        val tempPart = GroqApiClient.createPartFromString(config.temperature.toString())
-        val responseFormatPart = GroqApiClient.createPartFromString("json")
-
-        val response = groqApiService.transcribeWithGroqWhisper(
-            authorization = "Bearer ${config.apiKey}",
-            file = filePart,
-            model = modelPart,
-            language = languagePart,
-            temperature = tempPart,
-            responseFormat = responseFormatPart
-        )
-        return TranscriptionResult.Success(response.text)
-    }
-
-    private suspend fun transcribeWithGemini(
-        audioFile: File,
-        config: VoiceInputConfig
-    ): TranscriptionResult {
-        return try {
-            val languageCode = GeminiApiClient.getLanguageCode(config.language)
-            val request = GeminiApiClient.createRequest(audioFile, languageCode)
-            
-            val response = geminiApiService.transcribeWithGemini(
-                apiKey = config.apiKey,
-                request = request
-            )
-            
-            val transcript = response.results.firstOrNull()
-                ?.alternatives?.firstOrNull()
-                ?.transcript ?: ""
-                
-            TranscriptionResult.Success(transcript)
-        } catch (e: Exception) {
-            TranscriptionResult.Error("Google Cloud Speech error: ${e.message}")
-        }
-    }
-
-    suspend fun testConnection(config: VoiceInputConfig): Boolean {
-        return try {
-            // Simple test - just check if API key is not empty
-            // In a real implementation, you might make a test API call
-            config.apiKey.isNotEmpty()
-        } catch (e: Exception) {
-            false
-        }
+    @Synchronized
+    private fun publish(result: TranscriptionResult) {
+        if (!cancelled) _state.value = result
     }
 }

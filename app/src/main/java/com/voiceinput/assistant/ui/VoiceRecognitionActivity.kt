@@ -1,10 +1,12 @@
 package com.voiceinput.assistant.ui
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -14,6 +16,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -57,13 +60,16 @@ class VoiceRecognitionActivity : AppCompatActivity() {
     private lateinit var pulseCircle8: View
     private lateinit var mainContainer: LinearLayout
     
-    private var isRecording = false
     private var pulseAnimator: AnimatorSet? = null
     private var microphoneBreathingAnimator: ObjectAnimator? = null
     private var statusTextAnimator: ObjectAnimator? = null
     private var containerAnimator: ObjectAnimator? = null
     private var containerGlowAnimator: ObjectAnimator? = null
-    private var isFirstLaunch = true // Track if this is a fresh launch
+
+    private val askForMicrophone =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startVoiceRecording() else statusText.text = "Microphone access is off"
+        }
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,15 +96,13 @@ class VoiceRecognitionActivity : AppCompatActivity() {
                 statusText.text = "Tap microphone to start"
             }
             
-            // Start fresh recording session for overlay - CRITICAL: Do this before observing
-            viewModel.startFreshRecordingSession()
-            
-            // Set up observers AFTER clearing state
             observeViewModel()
             
             // Check if auto-start is enabled - with proper null checks
             try {
-                if (::configManager.isInitialized && configManager.getAutoStartRecording()) {
+                if (savedInstanceState != null) {
+                    // After a rotation, the observers show the dictation that is going on.
+                } else if (configManager.getAutoStartRecording()) {
                     // Auto-start recording with a small delay to ensure UI is ready
                     statusText.text = "Auto-starting recording..."
                     statusText.postDelayed({
@@ -245,26 +249,18 @@ class VoiceRecognitionActivity : AppCompatActivity() {
         lifecycleScope.launch {
             viewModel.transcriptionState.collect { result ->
                 when (result) {
+                    is TranscriptionResult.Recording -> {
+                        // Shown by the isRecording observer below
+                    }
                     is TranscriptionResult.Success -> {
-                        // CRITICAL FIX: Only handle non-empty results from NEW recording sessions
-                        // Skip any lingering results from previous sessions
-                        if (result.text.isNotEmpty() && !isFirstLaunch) {
+                        if (result.text.isNotEmpty()) {
                             handleTranscriptionSuccess(result.text)
-                        } else if (result.text.isEmpty()) {
-                            // This is the cleared state - mark as no longer first launch
-                            isFirstLaunch = false
+                        } else {
+                            handleTranscriptionError("No speech detected")
                         }
                     }
-                    is TranscriptionResult.Error -> {
-                        if (!isFirstLaunch) { // Only handle errors from new sessions
-                            handleTranscriptionError(result.message)
-                        }
-                    }
-                    TranscriptionResult.Processing -> {
-                        if (!isFirstLaunch) { // Only handle processing from new sessions
-                            statusText.text = "Processing..."
-                        }
-                    }
+                    is TranscriptionResult.Error -> handleTranscriptionError(result.message)
+                    is TranscriptionResult.Processing -> statusText.text = "Processing..."
                     null -> {
                         // Initial state or cleared state - do nothing
                     }
@@ -274,13 +270,7 @@ class VoiceRecognitionActivity : AppCompatActivity() {
         
         lifecycleScope.launch {
             viewModel.isRecording.collect { recording ->
-                isRecording = recording
                 updateUIForRecordingState(recording)
-                
-                // Mark as no longer first launch when recording starts
-                if (recording) {
-                    isFirstLaunch = false
-                }
                 
                 // Ensure all buttons remain responsive
                 microphoneIcon.isEnabled = true
@@ -300,9 +290,13 @@ class VoiceRecognitionActivity : AppCompatActivity() {
             return
         }
         
-        // Clear first launch flag when user explicitly starts recording
-        isFirstLaunch = false
-        
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+
         statusText.text = "Listening..."
         microphoneIcon.isEnabled = false // Temporarily disable to prevent rapid clicks
         viewModel.startRecording()
@@ -330,7 +324,7 @@ class VoiceRecognitionActivity : AppCompatActivity() {
     }
     
     private fun cancelVoiceRecording() {
-        viewModel.stopRecording()
+        viewModel.cancel()
         setResult(Activity.RESULT_CANCELED)
         finish()
     }
@@ -479,6 +473,12 @@ class VoiceRecognitionActivity : AppCompatActivity() {
         stopPulseAnimation()
     }
     
+    override fun onStop() {
+        super.onStop()
+        // Never keep listening after the user has gone somewhere else.
+        if (!isChangingConfigurations) viewModel.stopRecording()
+    }
+
     private fun startPulseAnimation() {
         try {
             // Show all pulse circles
@@ -630,7 +630,7 @@ class VoiceRecognitionActivity : AppCompatActivity() {
     }
     
     private fun handleTranscriptionError(error: String) {
-        statusText.text = "Error: $error"
+        statusText.text = error
         
         val resultIntent = Intent().apply {
             putExtra("android.speech.extra.ERROR_CODE", SpeechRecognizer.ERROR_AUDIO)
@@ -652,8 +652,5 @@ class VoiceRecognitionActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopPulseAnimation()
-        if (isRecording) {
-            viewModel.stopRecording()
-        }
     }
 } 

@@ -9,13 +9,12 @@ A modern, AI-powered voice input replacement for Android that works system-wide 
 
 ### 🎯 **System-Wide Voice Input**
 - Replace your typing on keyboard with AI-powered voice input, increase productivity and typing speed!
-- Works in **any app** that accepts text input (WhatsApp, Gmail, Notes, etc.) with keyboard.
-- Custom Input Method Service (IME) integration
-- Accessibility Service for advanced system integration
+- Works as the phone's voice input in apps and keyboards that ask Android for one
+- Floating button on top of any app: speak, then paste the text where you want it
 
 ### 🤖 **Multiple AI Models**
-- **OpenAI Whisper**: Industry-leading accuracy, 99+ languages
-- **Google Gemini Speech**: Fast and efficient processing  
+- **OpenAI GPT-Transcribe**: Follows speech that mixes several languages, such as Swedish and English
+- **Google Cloud Speech**: Fast and efficient processing  
 - **Groq Whisper Large V3**: Super fast and efficient models.
 ### 🎨 **Modern UI/UX**
 - Material Design 3 components
@@ -28,8 +27,14 @@ A modern, AI-powered voice input replacement for Android that works system-wide 
 - **Tap-to-stop**: Touch anywhere on the animation to stop recording
 - **Auto-start recording**: Configurable automatic recording when overlay opens
 - **Processing feedback**: Clear visual indicators during transcription
-- **Error handling**: Graceful error messages and recovery
+- **Error handling**: If the connection fails, tap to send the same recording again
+- **No made-up text**: A silent recording is not sent, so the model can't invent words
 - **Theme support**: Multiple UI themes
+
+### 🔒 **Privacy**
+- API keys are encrypted with a key that stays on the phone, and left out of backups
+- Each key is only sent to its own provider
+- Recordings stay in memory and are never saved as files. Cancel throws them away unsent
 
 ## 📱 Screenshots
 Main screen:
@@ -42,7 +47,7 @@ Voice input overlay:
 ### Prerequisites
 - Android 7.0 (API level 24) or higher
 - Microphone permission
-- System overlay permission
+- System overlay permission, for the floating button
 - Internet connection for AI processing
 
 ### Installation
@@ -51,14 +56,14 @@ Voice input overlay:
 2. **Enable "Install from unknown sources"** in your device settings
 3. **Install the APK** and grant required permissions
 4. **Configure your AI model** in the app settings
-5. **Enable the input method** in Android Settings > System > Languages & input > Virtual keyboard
+5. **Turn on the floating button** on the main screen to use it in every app
 
 ### Setup Guide
 
 1. **Choose your AI provider** (OpenAI, Google or Groq)
 2. **Add your API key** in the settings
 3. **Test the voice input** using the in-app test feature
-4. **Enable system-wide usage** by selecting the app as your default keyboard
+4. **Choose the languages you speak**, or leave it on auto-detect
 
 ## 🛠️ Configuration
 
@@ -66,19 +71,21 @@ Voice input overlay:
 
 | Provider | Model | Languages | Speed | Accuracy |
 |----------|-------|-----------|-------|----------|
-| OpenAI | Whisper/GPT4o-transcribe | 99+ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| Google | Gemini Speech | 100+ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| OpenAI | GPT-Transcribe | 99+ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| Google | Cloud Speech | 100+ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
 | Groq| Whisper Large v3 | 85+ | ⭐⭐⭐⭐⭐  | ⭐⭐⭐⭐ |
 
+OpenAI turns off Whisper v1, GPT-4o Transcribe and GPT-4o Mini Transcribe on
+[February 26, 2027](https://developers.openai.com/api/docs/deprecations). Choose GPT-Transcribe instead.
 
 ### API Key Setup
 
-#### OpenAI Whisper
+#### OpenAI
 1. Get your API key from [OpenAI Platform](https://platform.openai.com/api-keys)
 2. Add it in Settings > AI Configuration > OpenAI API Key
 
-#### Google Gemini
-1. Get your API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+#### Google Cloud Speech
+1. Turn on the Speech-to-Text API in Google Cloud, then make an API key under APIs & Services > Credentials
 2. Add it in Settings > AI Configuration > Google API Key
 
 #### Groq
@@ -94,7 +101,7 @@ Voice input overlay:
 - **Architecture**: MVVM with ViewModels and LiveData
 - **Dependency Injection**: Hilt
 - **Networking**: Retrofit + OkHttp
-- **Audio Processing**: Android MediaRecorder
+- **Audio Processing**: Android AudioRecord
 - **Animations**: Custom Canvas drawing + ValueAnimator
 
 ### Key Components
@@ -128,6 +135,14 @@ cd voice-input-assistant
 # Build release APK
 ./gradlew assembleRelease
 ```
+
+### Tests
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+They cover recording, cancelling, retrying, silence, settings and key storage, and need no phone.
 
 ### Requirements
 - Android Studio Arctic Fox or newer

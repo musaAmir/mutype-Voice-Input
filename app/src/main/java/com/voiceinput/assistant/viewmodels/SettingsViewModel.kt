@@ -1,9 +1,12 @@
 package com.voiceinput.assistant.viewmodels
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.voiceinput.assistant.data.model.AIModel
+import com.voiceinput.assistant.data.model.Languages
+import com.voiceinput.assistant.data.model.Provider
 import com.voiceinput.assistant.data.model.VoiceInputConfig
+import com.voiceinput.assistant.data.network.TranscriptionException
+import com.voiceinput.assistant.data.repository.ApiKeyStore
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.VoiceInputRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,180 +16,120 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
+/** Holds what is chosen on the settings screen. Nothing takes effect until [saveSettings]. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val configManager: ConfigurationManager,
     private val repository: VoiceInputRepository
 ) : ViewModel() {
-    
-    // Available models in order they appear in the UI
+
+    // In the order they appear in the UI
     private val availableModels = listOf(
-        // Groq Models - Ultra Fast (Recommended)
         AIModel.GROQ_WHISPER_LARGE_V3_TURBO,
         AIModel.GROQ_WHISPER_LARGE_V3,
-        // OpenAI Models
+        AIModel.GPT_TRANSCRIBE,
         AIModel.GPT_4O_MINI_TRANSCRIBE,
         AIModel.GPT_4O_TRANSCRIBE,
         AIModel.WHISPER_1,
-        // Google Cloud Speech
         AIModel.GEMINI_SPEECH
     )
-    
-    private val _uiState = MutableStateFlow(SettingsUiState())
+
+    /** Keys typed on this screen but not saved yet. */
+    private val changedApiKeys = mutableMapOf<Provider, String>()
+
+    private val _uiState = MutableStateFlow(
+        configManager.getCurrentConfig().let {
+            SettingsUiState(
+                model = it.model,
+                apiKey = it.apiKey,
+                languages = it.languages,
+                temperature = it.temperature
+            )
+        }
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
-    
+
     private val _events = MutableSharedFlow<Event>()
     val events: SharedFlow<Event> = _events.asSharedFlow()
-    
-    init {
-        loadCurrentSettings()
-    }
-    
-    private fun loadCurrentSettings() {
-        val config = configManager.getCurrentConfig()
-        val selectedModel = configManager.getSelectedModel()
-        
-        _uiState.value = _uiState.value.copy(
-            selectedModelIndex = availableModels.indexOf(selectedModel).takeIf { it >= 0 } ?: 0,
-            apiKey = config?.apiKey ?: "",
-            selectedLanguageIndex = getLanguageIndex(configManager.getSelectedLanguage()),
-            temperature = configManager.getTemperature(),
-            selectedModel = selectedModel
-        )
-        
-        updateModelInfo(selectedModel)
-    }
-    
+
+    fun getModelDisplayNames(): List<String> =
+        availableModels.map { "${it.displayName} (${it.provider.displayName})" }
+
+    fun indexOf(model: AIModel): Int = availableModels.indexOf(model)
+
+    /** Also switches to the key of the model's provider. */
     fun onModelSelected(index: Int) {
-        if (index >= 0 && index < availableModels.size) {
-            val selectedModel = availableModels[index]
-            _uiState.value = _uiState.value.copy(
-                selectedModelIndex = index,
-                selectedModel = selectedModel
+        val model = availableModels.getOrNull(index) ?: return
+        _uiState.update { it.copy(model = model, apiKey = apiKeyFor(model.provider)) }
+    }
+
+    fun onLanguagesSelected(codes: List<String>) {
+        _uiState.update { it.copy(languages = Languages.parse(Languages.format(codes))) }
+    }
+
+    fun onTemperatureChanged(temperature: Float) {
+        _uiState.update { it.copy(temperature = temperature) }
+    }
+
+    fun updateApiKey(apiKey: String) {
+        val provider = _uiState.value.model.provider
+        if (apiKey == apiKeyFor(provider)) return
+        changedApiKeys[provider] = apiKey
+        _uiState.update { it.copy(apiKey = apiKey) }
+    }
+
+    private fun apiKeyFor(provider: Provider): String =
+        changedApiKeys[provider] ?: configManager.getApiKey(provider)
+
+    suspend fun saveSettings() {
+        val state = _uiState.value
+        try {
+            configManager.saveConfiguration(
+                model = state.model,
+                languages = state.languages,
+                temperature = state.temperature,
+                changedApiKeys = changedApiKeys
             )
-            updateModelInfo(selectedModel)
+        } catch (e: Exception) {
+            _events.emit(Event.Failed("The phone couldn't encrypt the API key, so nothing was saved."))
+            return
         }
-    }
-    
-    private fun updateModelInfo(model: AIModel) {
-        _uiState.value = _uiState.value.copy(
-            selectedModelDescription = model.description,
-            currentApiKeyLabel = model.apiKeyLabel,
-            currentApiKeyHint = model.apiKeyHint,
-            currentApiKeyDescription = model.apiKeyDescription
-        )
-    }
-    
-    fun getModelDisplayNames(): List<String> {
-        return availableModels.map { "${it.displayName} (${it.provider})" }
-    }
-    
-    fun getLanguageDisplayNames(): List<String> {
-        return listOf(
-            "Auto-detect",
-            "English",
-            "Spanish", 
-            "French",
-            "German",
-            "Italian",
-            "Portuguese",
-            "Russian",
-            "Japanese",
-            "Korean",
-            "Chinese"
-        )
-    }
-    
-    suspend fun saveSettings(
-        selectedModelIndex: Int,
-        apiKey: String,
-        selectedLanguageIndex: Int,
-        temperature: Float
-    ) {
-        val selectedModel = availableModels[selectedModelIndex]
-        val selectedLanguage = getLanguageCode(selectedLanguageIndex)
-        
-        val config = VoiceInputConfig(
-            apiKey = apiKey,
-            model = selectedModel,
-            language = selectedLanguage,
-            temperature = temperature
-        )
-        
-        configManager.saveConfiguration(config)
-        
-        // Update UI state to reflect saved settings
-        _uiState.value = _uiState.value.copy(
-            selectedModelIndex = selectedModelIndex,
-            apiKey = apiKey,
-            selectedLanguageIndex = selectedLanguageIndex,
-            temperature = temperature,
-            selectedModel = selectedModel
-        )
-        
+        changedApiKeys.clear()
         _events.emit(Event.SettingsSaved)
     }
-    
-    fun updateApiKey(apiKey: String) {
-        _uiState.value = _uiState.value.copy(apiKey = apiKey)
-    }
-    
+
     suspend fun testConnection() {
-        val currentState = _uiState.value
+        val state = _uiState.value
         val config = VoiceInputConfig(
-            apiKey = currentState.apiKey,
-            model = currentState.selectedModel,
-            language = getLanguageCode(currentState.selectedLanguageIndex),
-            temperature = currentState.temperature
+            apiKey = ApiKeyStore.clean(state.apiKey),
+            model = state.model,
+            languages = state.languages,
+            temperature = state.temperature
         )
-        
         try {
-            val success = repository.testConnection(config)
-            if (success) {
-                _events.emit(Event.TestConnectionSuccess)
-            } else {
-                _events.emit(Event.TestConnectionError("Connection test failed"))
-            }
-        } catch (e: Exception) {
-            _events.emit(Event.TestConnectionError(e.message ?: "Unknown error"))
+            repository.testConnection(config)
+            _events.emit(Event.TestConnectionSuccess)
+        } catch (e: TranscriptionException) {
+            _events.emit(Event.Failed(e.message))
         }
     }
-    
-    private fun getLanguageIndex(languageCode: String): Int {
-        val languages = listOf(
-            "auto", "en", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh", "ar", "hi"
-        )
-        return languages.indexOf(languageCode).takeIf { it >= 0 } ?: 0
-    }
-    
-    private fun getLanguageCode(index: Int): String {
-        val languages = listOf(
-            "auto", "en", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh", "ar", "hi"
-        )
-        return languages.getOrElse(index) { "auto" }
-    }
-    
+
     sealed class Event {
         object SettingsSaved : Event()
         object TestConnectionSuccess : Event()
-        data class TestConnectionError(val message: String) : Event()
+        data class Failed(val message: String) : Event()
     }
 }
 
 data class SettingsUiState(
-    val selectedModelIndex: Int = 0,
-    val selectedLanguageIndex: Int = 0,
-    val temperature: Float = 0.3f,
-    val apiKey: String = "",
-    val selectedModel: AIModel = AIModel.GROQ_WHISPER_LARGE_V3_TURBO,
-    val selectedModelDescription: String = AIModel.GROQ_WHISPER_LARGE_V3_TURBO.description,
-    val currentApiKeyLabel: String = AIModel.GROQ_WHISPER_LARGE_V3_TURBO.apiKeyLabel,
-    val currentApiKeyHint: String = AIModel.GROQ_WHISPER_LARGE_V3_TURBO.apiKeyHint,
-    val currentApiKeyDescription: String = AIModel.GROQ_WHISPER_LARGE_V3_TURBO.apiKeyDescription
+    val model: AIModel,
+    val apiKey: String,
+    val languages: List<String>,
+    val temperature: Float
 ) {
     val canTestConnection: Boolean
-        get() = apiKey.isNotEmpty()
+        get() = apiKey.isNotBlank()
 }

@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Voice Input Assistant</string>
+    <!-- Android lists both overlays when it asks which voice input to use -->
+    <string name="classic_overlay_name">Voice Input Assistant (classic)</string>
     <string name="accessibility_service_description">Voice Input Assistant can help you input text using voice commands system-wide.</string>
     
     <!-- Model names -->

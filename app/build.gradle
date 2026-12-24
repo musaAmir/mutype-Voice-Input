@@ -69,6 +69,5 @@ dependencies {
     // implementation 'com.github.hiteshsondhi88:ffmpeg-android-java:0.3.2'
     // implementation 'com.github.piasy:AudioProcessor:1.3.3'
 
-    // Permissions
-    implementation 'com.karumi:dexter:6.2.3'
+    testImplementation 'junit:junit:4.13.2'
 }

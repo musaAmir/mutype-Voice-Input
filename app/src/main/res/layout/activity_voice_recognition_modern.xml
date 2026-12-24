@@ -12,6 +12,7 @@
         android:layout_height="120dp"
         android:layout_gravity="center"
         android:background="@android:color/transparent"
+        android:contentDescription="Stop recording"
         android:clickable="true"
         android:focusable="true" />
 
@@ -23,6 +24,7 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="170dp"
         android:src="@drawable/ic_close"
+        android:contentDescription="Cancel"
         android:backgroundTint="#0AFFFFFF"
         app:tint="#40FFFFFF"
         app:borderWidth="0dp"
@@ -36,10 +38,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="130dp"
+        android:layout_marginTop="126dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:maxWidth="300dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         android:text="Processing..."
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="13sp"
         android:alpha="0.8"
         android:visibility="gone" />
 

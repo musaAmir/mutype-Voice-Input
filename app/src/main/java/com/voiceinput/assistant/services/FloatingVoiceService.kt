@@ -4,26 +4,20 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.voiceinput.assistant.R
-import com.voiceinput.assistant.data.repository.ConfigurationManager
-import com.voiceinput.assistant.ui.VoiceRecognitionActivity
 import com.voiceinput.assistant.ui.VoiceRecognitionActivityModern
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
-@AndroidEntryPoint
 class FloatingVoiceService : Service() {
-    
-    @Inject
-    lateinit var configManager: ConfigurationManager
     
     private var windowManager: WindowManager? = null
     private var floatingView: View? = null
@@ -61,18 +55,18 @@ class FloatingVoiceService : Service() {
             
             // Make button responsive for touch events
             floatingButton?.isClickable = false // Disable default click to prevent conflicts
-            floatingButton?.isFocusable = true
+            floatingButton?.isFocusable = false
             
             // Set up drag functionality with integrated click handling
             setupDragFunctionality()
             
-            // Configure window parameters - make it focusable to capture touch events properly
+            // The button is not focusable, or it would take the keyboard and the back
+            // button from the app below. It gets touches anyway.
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT
             )
             
@@ -89,9 +83,18 @@ class FloatingVoiceService : Service() {
         }
     }
     
+    private fun overlayType(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    } else {
+        @Suppress("DEPRECATION")
+        WindowManager.LayoutParams.TYPE_PHONE
+    }
+
     private fun setupDragFunctionality() {
-        // FIXED: Simplified touch handling to eliminate double-tap requirement
         var isDragging = false
+        // A finger always moves a little. Android's own limit follows the screen density,
+        // while a fixed number of pixels turned many taps into drags.
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         
         floatingView?.setOnTouchListener { view, event ->
             val params = view.layoutParams as? WindowManager.LayoutParams
@@ -111,7 +114,7 @@ class FloatingVoiceService : Service() {
                     val deltaX = Math.abs(event.rawX - initialTouchX)
                     val deltaY = Math.abs(event.rawY - initialTouchY)
                     
-                    if (deltaX > 10 || deltaY > 10) {
+                    if (isDragging || deltaX > touchSlop || deltaY > touchSlop) {
                         // User is dragging - update position
                         isDragging = true
                         params?.let {
@@ -141,8 +144,6 @@ class FloatingVoiceService : Service() {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-                // Add extra to indicate this is from floating button
-                putExtra("from_floating_button", true)
             }
             startActivity(intent)
         } catch (e: Exception) {

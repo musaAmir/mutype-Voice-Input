@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older -->
 <full-backup-content>
-    <!-- Exclude specific shared preferences that contain sensitive data -->
-    <exclude domain="sharedpref" path="sensitive_data.xml" />
-</full-backup-content> 
+    <!-- API keys. They are encrypted with a key that never leaves the phone, so a copy is useless anyway. -->
+    <exclude domain="sharedpref" path="api_keys.xml" />
+</full-backup-content>

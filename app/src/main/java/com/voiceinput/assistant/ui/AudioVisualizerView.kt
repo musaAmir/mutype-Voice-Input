@@ -99,7 +99,7 @@ class AudioVisualizerView @JvmOverloads constructor(
         isAnimating = false
         
         // Stop all animators
-        animators.forEach { it.cancel() }
+        animators.toList().forEach { it.cancel() }
         animators.clear()
         
         // Animate all shapes back to minimum height
@@ -142,6 +142,7 @@ class AudioVisualizerView @JvmOverloads constructor(
                     override fun onAnimationCancel(animation: android.animation.Animator) {}
                     override fun onAnimationRepeat(animation: android.animation.Animator) {}
                     override fun onAnimationEnd(animation: android.animation.Animator) {
+                        animators.remove(animation)
                         // Continue with new random animation
                         if (isAnimating) {
                             createRandomAnimation()
