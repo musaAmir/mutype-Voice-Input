@@ -1,18 +1,15 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'kotlin-kapt'
-    id 'dagger.hilt.android.plugin'
 }
 
 android {
     namespace 'com.voiceinput.assistant'
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.voiceinput.assistant"
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode 2
         versionName "1.1"
 
@@ -36,12 +33,8 @@ android {
     }
     
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = '11'
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -67,9 +60,6 @@ dependencies {
     // Google Cloud Speech (for Gemini Speech API)
     implementation 'com.google.code.gson:gson:2.10.1'
 
-    // Dependency Injection
-    implementation 'com.google.dagger:hilt-android:2.48'
-    kapt 'com.google.dagger:hilt-compiler:2.48'
 
     // Lottie for animations
     implementation 'com.airbnb.android:lottie:5.2.0'

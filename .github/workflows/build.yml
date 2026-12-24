@@ -24,15 +24,12 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # gradle.properties points at Java on a Mac, so the path is given here instead.
-      # "clean" removes the old build files that are in the repository.
       # "trialApp" gives the app its own name and id, so that it installs beside the real one.
       - name: Test and build
         run: >
           ./gradlew --no-daemon --stacktrace
-          -Dorg.gradle.java.home="$JAVA_HOME"
           -PtrialApp
-          clean testDebugUnitTest assembleDebug
+          testDebugUnitTest assembleDebug
 
       - name: Keep the test report
         if: failure()

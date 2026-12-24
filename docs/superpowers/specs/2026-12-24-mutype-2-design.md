@@ -76,7 +76,8 @@ Offline recognition, AI that rewrites the text, typing through an accessibility 
 
 ## Technical choices
 
-- AGP 9.5, Gradle 9.6, Kotlin with KSP instead of kapt, Compose with Material 3, minSdk 24.
+- AGP 9.5, Gradle 9.9, Kotlin 2.5, Compose with Material 3, minSdk 24. Hilt goes away: it did not support
+  the current Kotlin, and `AppContainer` connects the few parts there are.
 - One plain request builder and answer parser per provider on OkHttp and Gson. Retrofit, Lottie, view binding
   and LiveData go away.
 - History is a JSON file in the no-backup folder. A database would be a dependency for one short list.

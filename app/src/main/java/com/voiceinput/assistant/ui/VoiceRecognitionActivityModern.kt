@@ -21,17 +21,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.voiceinput.assistant.container
 import com.voiceinput.assistant.R
 import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.viewmodels.MainViewModel
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
 /** The overlay that records right away. Tap it to stop, or the cross to throw the recording away. */
-@AndroidEntryPoint
 class VoiceRecognitionActivityModern : AppCompatActivity() {
 
-    private val viewModel: MainViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels { container.mainViewModel }
 
     private lateinit var audioVisualizer: AudioVisualizerView
     private lateinit var statusText: TextView

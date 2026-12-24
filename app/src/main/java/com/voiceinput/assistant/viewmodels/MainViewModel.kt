@@ -6,17 +6,14 @@ import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.VoiceInputRepository
 import com.voiceinput.assistant.data.repository.VoiceSession
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** Holds the dictation of one screen. It survives rotation, and ends when the screen closes. */
-@HiltViewModel
-class MainViewModel @Inject constructor(
+class MainViewModel(
     private val repository: VoiceInputRepository,
     private val configManager: ConfigurationManager
 ) : ViewModel() {

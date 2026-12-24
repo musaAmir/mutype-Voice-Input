@@ -11,11 +11,8 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class ApiTranscriber @Inject constructor(
+class ApiTranscriber(
     private val openAI: OpenAIApiService,
     private val groq: GroqApiService,
     private val google: GeminiApiService

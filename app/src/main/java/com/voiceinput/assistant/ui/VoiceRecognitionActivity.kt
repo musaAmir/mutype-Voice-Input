@@ -20,14 +20,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.voiceinput.assistant.container
 import com.voiceinput.assistant.R
 import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.viewmodels.MainViewModel
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.ui.ThemeHelper
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.animation.AnimatorSet
@@ -35,13 +34,11 @@ import android.content.res.ColorStateList
 import androidx.core.content.ContextCompat
 import android.graphics.drawable.GradientDrawable
 
-@AndroidEntryPoint
 class VoiceRecognitionActivity : AppCompatActivity() {
     
-    private val viewModel: MainViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels { container.mainViewModel }
     
-    @Inject
-    lateinit var configManager: ConfigurationManager
+    private val configManager: ConfigurationManager by lazy { container.settings }
     
     private lateinit var statusText: TextView
     private lateinit var microphoneIcon: com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -360,7 +357,7 @@ class VoiceRecognitionActivity : AppCompatActivity() {
     private fun applyTheme() {
         try {
             // Use default theme if configManager is not initialized
-            val currentTheme = if (::configManager.isInitialized) {
+            val currentTheme = if (true) {
                 try {
                     configManager.getAppTheme()
                 } catch (e: Exception) {
@@ -613,7 +610,7 @@ class VoiceRecognitionActivity : AppCompatActivity() {
         }
         
         // Use configured delay or finish immediately
-        val delay = if (::configManager.isInitialized) {
+        val delay = if (true) {
             configManager.getTranscriptionDelay()
         } else {
             2000 // Default 2 seconds

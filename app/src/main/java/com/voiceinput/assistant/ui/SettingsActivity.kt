@@ -8,24 +8,21 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.voiceinput.assistant.container
 import com.voiceinput.assistant.data.model.AIModel
 import com.voiceinput.assistant.data.model.Languages
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.services.FloatingButton
 import com.voiceinput.assistant.viewmodels.SettingsViewModel
 import com.voiceinput.assistant.viewmodels.SettingsUiState
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import kotlin.math.roundToInt
 
-@AndroidEntryPoint
 class SettingsActivity : AppCompatActivity() {
 
-    private val viewModel: SettingsViewModel by viewModels()
+    private val viewModel: SettingsViewModel by viewModels { container.settingsViewModel }
 
-    @Inject
-    lateinit var configManager: ConfigurationManager
+    private val configManager: ConfigurationManager by lazy { container.settings }
 
     private lateinit var modelSpinner: Spinner
     private lateinit var languageButton: Button

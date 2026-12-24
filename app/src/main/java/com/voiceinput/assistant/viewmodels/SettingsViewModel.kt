@@ -9,7 +9,6 @@ import com.voiceinput.assistant.data.network.TranscriptionException
 import com.voiceinput.assistant.data.repository.ApiKeyStore
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.VoiceInputRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,11 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import javax.inject.Inject
 
 /** Holds what is chosen on the settings screen. Nothing takes effect until [saveSettings]. */
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
+class SettingsViewModel(
     private val configManager: ConfigurationManager,
     private val repository: VoiceInputRepository
 ) : ViewModel() {

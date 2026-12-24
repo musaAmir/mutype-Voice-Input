@@ -10,21 +10,18 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.voiceinput.assistant.container
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.databinding.ActivityMainBinding
 import com.voiceinput.assistant.services.FloatingButton
 import com.voiceinput.assistant.viewmodels.MainViewModel
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
-@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private val viewModel: MainViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels { container.mainViewModel }
 
-    @Inject
-    lateinit var configManager: ConfigurationManager
+    private val configManager: ConfigurationManager by lazy { container.settings }
 
     private var waitingForPermission = false
 

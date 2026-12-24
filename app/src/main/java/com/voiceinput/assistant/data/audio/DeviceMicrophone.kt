@@ -8,14 +8,10 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.math.max
 
-@Singleton
-class DeviceMicrophone @Inject constructor(
-    @ApplicationContext private val context: Context
+class DeviceMicrophone(
+    private val context: Context
 ) : Microphone {
 
     @SuppressLint("MissingPermission") // Checked first.
