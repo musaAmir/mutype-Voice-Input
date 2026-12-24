@@ -22,16 +22,33 @@ class LanguagesTest {
 
     @Test
     fun `Google gets the chosen language`() {
-        assertEquals("sv-SE", Languages.forGoogle(listOf("sv"), deviceLanguage = "en").googleCode)
-        assertEquals("fr-FR", Languages.forGoogle(listOf("fr"), deviceLanguage = "en").googleCode)
+        assertEquals("sv-SE", Languages.forGoogle(listOf("sv"), deviceLanguage = "en").region)
+        assertEquals("fr-FR", Languages.forGoogle(listOf("fr"), deviceLanguage = "en").region)
     }
 
     @Test
     fun `Google gets the phone's language when it has to be guessed`() {
-        assertEquals("sv-SE", Languages.forGoogle(emptyList(), deviceLanguage = "sv").googleCode)
-        assertEquals("sv-SE", Languages.forGoogle(listOf("en", "sv"), deviceLanguage = "sv").googleCode)
-        assertEquals("no-NO", Languages.forGoogle(emptyList(), deviceLanguage = "nb").googleCode)
-        assertEquals("en-US", Languages.forGoogle(emptyList(), deviceLanguage = "xx").googleCode)
-        assertEquals("fr-FR", Languages.forGoogle(listOf("fr", "de"), deviceLanguage = "sv").googleCode)
+        assertEquals("sv-SE", Languages.forGoogle(emptyList(), deviceLanguage = "sv").region)
+        assertEquals("sv-SE", Languages.forGoogle(listOf("en", "sv"), deviceLanguage = "sv").region)
+        assertEquals("no-NO", Languages.forGoogle(emptyList(), deviceLanguage = "nb").region)
+        assertEquals("en-US", Languages.forGoogle(emptyList(), deviceLanguage = "xx").region)
+        assertEquals("fr-FR", Languages.forGoogle(listOf("fr", "de"), deviceLanguage = "sv").region)
+    }
+
+    @Test
+    fun `a provider that lacks one of the languages is told none of them`() {
+        fun codes(provider: Provider, vararg codes: String) =
+            Languages.forProvider(codes.toList(), provider).map { it.code }
+
+        assertEquals(listOf("en", "sv"), codes(Provider.ASSEMBLYAI, "sv", "en"))
+        assertEquals(emptyList<String>(), codes(Provider.ASSEMBLYAI, "pl", "en"))
+        assertEquals(listOf("en", "pl"), codes(Provider.GEMINI, "pl", "en"))
+    }
+
+    @Test
+    fun `short names fit on a button`() {
+        assertEquals("Auto", Languages.short(emptyList()))
+        assertEquals("Swedish", Languages.short(listOf("sv")))
+        assertEquals("EN + SV", Languages.short(listOf("en", "sv")))
     }
 }

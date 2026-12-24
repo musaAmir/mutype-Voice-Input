@@ -30,7 +30,11 @@ fun interface Microphone {
     fun open(): PcmSource
 }
 
-class MicrophoneException(message: String) : IOException(message)
+class MicrophoneException(
+    message: String,
+    /** Whether the user has to allow the microphone first. */
+    val needsPermission: Boolean = false
+) : IOException(message)
 
 /**
  * One recording, from start to stop.
@@ -41,7 +45,9 @@ class MicrophoneException(message: String) : IOException(message)
  */
 class Take(
     private val microphone: Microphone,
-    private val maxBytes: Int
+    private val maxBytes: Int,
+    /** Called for every 40 ms of sound, with the sound and how much there is so far. */
+    private val onSound: (chunk: ByteArray, length: Int, total: Int) -> Unit = { _, _, _ -> }
 ) {
     @Volatile
     private var finishRequested = false
@@ -68,6 +74,7 @@ class Take(
                     break
                 }
                 audio.write(buffer, 0, min(count, maxBytes - audio.size()))
+                onSound(buffer, count, audio.size())
             }
         } finally {
             source.close()

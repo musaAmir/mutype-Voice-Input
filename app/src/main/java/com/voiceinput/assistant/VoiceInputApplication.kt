@@ -15,7 +15,7 @@ class VoiceInputApplication : Application() {
         deleteOldRecordings()
 
         // Show the floating button again if it was on. A small delay lets the app finish starting.
-        Handler(Looper.getMainLooper()).postDelayed({ FloatingButton.restore(this, container.settings) }, 1000)
+        Handler(Looper.getMainLooper()).postDelayed({ FloatingButton.restore(this, container.configuration) }, 1000)
     }
 
     /** Version 1.1 and older left the recording behind when a transcription failed. */

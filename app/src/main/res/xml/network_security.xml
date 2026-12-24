@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Unencrypted traffic is allowed here only because Android can't limit it to private addresses,
+    and people run their own server at home. CustomServer refuses it for every other address,
+    and all providers are reached with https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

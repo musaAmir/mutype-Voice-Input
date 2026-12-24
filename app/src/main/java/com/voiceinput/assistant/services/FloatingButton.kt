@@ -17,14 +17,14 @@ object FloatingButton {
 
     /** Saves the choice and shows or removes the button right away. */
     fun setEnabled(context: Context, config: ConfigurationManager, enabled: Boolean) {
-        config.setFloatingButtonEnabled(enabled)
+        config.setFloatingButton(enabled)
         val service = Intent(context, FloatingVoiceService::class.java)
         if (enabled) context.startService(service) else context.stopService(service)
     }
 
     /** Shows the button if it was on when the app last ran. */
     fun restore(context: Context, config: ConfigurationManager) {
-        if (!config.getFloatingButtonEnabled() || !canShow(context)) return
+        if (!config.settings.value.floatingButton || !canShow(context)) return
         try {
             context.startService(Intent(context, FloatingVoiceService::class.java))
         } catch (e: IllegalStateException) {

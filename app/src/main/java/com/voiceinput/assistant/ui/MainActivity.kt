@@ -1,140 +1,114 @@
 package com.voiceinput.assistant.ui
 
-import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.Toast
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.voiceinput.assistant.container
-import com.voiceinput.assistant.data.repository.ConfigurationManager
-import com.voiceinput.assistant.databinding.ActivityMainBinding
-import com.voiceinput.assistant.services.FloatingButton
-import com.voiceinput.assistant.viewmodels.MainViewModel
+import com.voiceinput.assistant.ui.guide.GuideScreen
+import com.voiceinput.assistant.ui.history.HistoryScreen
+import com.voiceinput.assistant.ui.home.HomeScreen
+import com.voiceinput.assistant.ui.settings.AboutScreen
+import com.voiceinput.assistant.ui.settings.AppearanceScreen
+import com.voiceinput.assistant.ui.settings.LanguagesScreen
+import com.voiceinput.assistant.ui.settings.ProviderScreen
+import com.voiceinput.assistant.ui.settings.SettingsScreen
+import com.voiceinput.assistant.ui.settings.VocabularyScreen
+import com.voiceinput.assistant.ui.theme.MutypeTheme
 
-class MainActivity : AppCompatActivity() {
+object Routes {
+    const val GUIDE = "guide"
+    const val HOME = "home"
+    const val HISTORY = "history"
+    const val SETTINGS = "settings"
+    const val PROVIDER = "provider"
+    const val LANGUAGES = "languages"
+    const val VOCABULARY = "vocabulary"
+    const val APPEARANCE = "appearance"
+    const val ABOUT = "about"
+}
 
-    private lateinit var binding: ActivityMainBinding
-    private val viewModel: MainViewModel by viewModels { container.mainViewModel }
+class MainActivity : ComponentActivity() {
 
-    private val configManager: ConfigurationManager by lazy { container.settings }
-
-    private var waitingForPermission = false
+    /** The screen that the overlay asked for, until it has been opened. */
+    private var requested by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) requested = intent.getStringExtra(EXTRA_SCREEN)
 
-        setupClickListeners()
-        setupFloatingSwitch()
-    }
+        val container = container
+        setContent {
+            val settings by container.configuration.settings.collectAsStateWithLifecycle()
+            val history by container.history.entries.collectAsStateWithLifecycle()
+            val config = container.configuration
+            MutypeTheme(settings) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val nav = rememberNavController()
+                    val start = remember { if (settings.guideDone) Routes.HOME else Routes.GUIDE }
+                    val back: () -> Unit = { nav.back() }
 
-    override fun onResume() {
-        super.onResume()
-        // Update configuration display when returning from settings
-        updateConfigDisplay()
-        updateFloatingSwitch()
-    }
+                    NavHost(nav, startDestination = start) {
+                        composable(Routes.GUIDE) {
+                            GuideScreen(container, settings) {
+                                config.setGuideDone()
+                                nav.navigate(Routes.HOME) { popUpTo(nav.graph.id) { inclusive = true } }
+                            }
+                        }
+                        composable(Routes.HOME) { HomeScreen(settings, history, nav::open) }
+                        composable(Routes.HISTORY) { HistoryScreen(container.history, history, settings, back) }
+                        composable(Routes.SETTINGS) { SettingsScreen(config, settings, nav::open, back) }
+                        composable(Routes.PROVIDER) { ProviderScreen(container, settings, back) }
+                        composable(Routes.LANGUAGES) { LanguagesScreen(config, settings, back) }
+                        composable(Routes.VOCABULARY) { VocabularyScreen(config, settings, back) }
+                        composable(Routes.APPEARANCE) { AppearanceScreen(config, settings, back) }
+                        composable(Routes.ABOUT) { AboutScreen(back) }
+                    }
 
-    private fun setupClickListeners() {
-        binding.btnMicrophone.setOnClickListener {
-            startDictation()
+                    LaunchedEffect(requested) {
+                        // In the guide, the provider is one of the steps anyway.
+                        requested?.let { if (settings.guideDone) nav.open(it) }
+                        requested = null
+                    }
+                }
+            }
         }
-        binding.btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-        
-        // Implement copy button
-        binding.btnCopy.setOnClickListener {
-            copyTranscribedText()
-        }
-        
-        // Implement clear button
-        binding.btnClear.setOnClickListener {
-            clearTranscribedText()
-        }
-    }
-    
-    private fun copyTranscribedText() {
-        val transcribedText = binding.tvTranscribedText.text.toString()
-        if (transcribedText.isNotEmpty()) {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", transcribedText)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Text copied to clipboard", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "No text to copy", Toast.LENGTH_SHORT).show()
-        }
-    }
-    
-    private fun clearTranscribedText() {
-        binding.tvTranscribedText.text = ""
-        binding.layoutTranscription.visibility = View.GONE
-        binding.tvStatus.text = if (viewModel.isConfigured()) "Tap microphone to start" else "Configure your AI model in Settings to get started"
-        Toast.makeText(this, "Text cleared", Toast.LENGTH_SHORT).show()
     }
 
-    private fun startDictation() {
-        // Our own overlay, not whichever voice input app the phone would pick.
-        // It asks for the microphone itself if it has to.
-        @Suppress("DEPRECATION")
-        startActivityForResult(
-            Intent(this, VoiceRecognitionActivityModern::class.java),
-            VOICE_RECOGNITION_REQUEST_CODE
-        )
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requested = intent.getStringExtra(EXTRA_SCREEN)
     }
 
     companion object {
-        private const val VOICE_RECOGNITION_REQUEST_CODE = 1001
-    }
+        private const val EXTRA_SCREEN = "screen"
 
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        
-        if (requestCode == VOICE_RECOGNITION_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
-            val results = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
-            val transcribedText = results?.firstOrNull() ?: data?.getStringExtra("transcribed_text")
-            
-            if (!transcribedText.isNullOrEmpty()) {
-                binding.tvTranscribedText.text = transcribedText
-                binding.layoutTranscription.visibility = View.VISIBLE
-                binding.tvStatus.text = "Transcription complete. Tap microphone to record again."
-            }
-        }
+        fun openProvider(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_SCREEN, Routes.PROVIDER)
     }
+}
 
-    private fun updateConfigDisplay() {
-        binding.tvCurrentConfig.text = viewModel.getCurrentModelDisplay()
-        if (binding.layoutTranscription.visibility == View.VISIBLE) return
-        binding.tvStatus.text = if (viewModel.isConfigured()) "Tap microphone to start" else "Configure your AI model in Settings to get started"
-    }
+private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
-    private fun setupFloatingSwitch() {
-        // Settings can change this too, so an old position must not be brought back.
-        binding.switchFloatingButton.isSaveEnabled = false
-        binding.switchFloatingButton.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked && !FloatingButton.canShow(this)) {
-                waitingForPermission = true
-                startActivity(FloatingButton.permissionScreen(this))
-            } else {
-                FloatingButton.setEnabled(this, configManager, isChecked)
-            }
-        }
-    }
-
-    private fun updateFloatingSwitch() {
-        // Back from the system screen: finish what the user asked for, if they allowed it.
-        if (waitingForPermission) {
-            waitingForPermission = false
-            FloatingButton.setEnabled(this, configManager, FloatingButton.canShow(this))
-        }
-        binding.switchFloatingButton.isChecked =
-            configManager.getFloatingButtonEnabled() && FloatingButton.canShow(this)
-    }
+/** A second tap on "Back" during the animation would otherwise leave an empty screen. */
+private fun NavHostController.back() {
+    if (previousBackStackEntry != null) popBackStack()
 }

@@ -22,6 +22,9 @@ object SpeechDetector {
     private const val FAINTEST_DB = -65.0
     private const val ABOVE_BACKGROUND_DB = 8.0
 
+    private const val QUIET_ROOM_DB = -55.0
+    private const val LOUD_VOICE_DB = -14.0
+
     fun hasSpeech(pcm: ByteArray, sampleRate: Int = AudioSpec.SAMPLE_RATE): Boolean {
         val levels = levels(pcm, sampleRate)
         if (levels.size < MIN_LOUD_WINDOWS) return false
@@ -32,6 +35,12 @@ object SpeechDetector {
             maxOf(FAINTEST_DB, background + ABOVE_BACKGROUND_DB)
         )
         return levels.count { it > limit } >= MIN_LOUD_WINDOWS
+    }
+
+    /** How high a sound wave should be drawn, from 0 for a quiet room to 1 for a loud voice. */
+    fun height(pcm: ByteArray, length: Int): Float {
+        val loudest = levels(pcm.copyOf(length), AudioSpec.SAMPLE_RATE).maxOrNull() ?: return 0f
+        return ((loudest - QUIET_ROOM_DB) / (LOUD_VOICE_DB - QUIET_ROOM_DB)).coerceIn(0.0, 1.0).toFloat()
     }
 
     /** Loudness of each window, in decibels below full scale. */

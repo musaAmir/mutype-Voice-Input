@@ -4,6 +4,7 @@ import com.voiceinput.assistant.FakeMicrophone
 import com.voiceinput.assistant.FakeTranscriber
 import com.voiceinput.assistant.data.audio.WavEncoder
 import com.voiceinput.assistant.data.model.AIModel
+import com.voiceinput.assistant.data.model.Fix
 import com.voiceinput.assistant.data.model.TranscriptionResult.Error
 import com.voiceinput.assistant.data.model.TranscriptionResult.Processing
 import com.voiceinput.assistant.data.model.TranscriptionResult.Recording
@@ -16,6 +17,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
 
 class VoiceSessionTest {
 
@@ -23,7 +25,7 @@ class VoiceSessionTest {
     private val microphone = FakeMicrophone()
 
     private fun repository(transcriber: FakeTranscriber, microphone: FakeMicrophone = this.microphone) =
-        VoiceInputRepository(microphone, transcriber) { config }
+        VoiceInputRepository(microphone, transcriber, { config })
 
     private fun VoiceInputRepository.startAndSpeak(on: FakeMicrophone = microphone): VoiceSession {
         val before = on.opened.get()
@@ -178,7 +180,7 @@ class VoiceSessionTest {
         config = config.copy(apiKey = "")
         val session = repository(FakeTranscriber()).startSession()
 
-        session.waitFor("error") { it is Error }
+        session.waitFor("error") { it is Error && it.fix == Fix.PROVIDER_SETTINGS }
         assertEquals(0, microphone.opened.get())
     }
 
@@ -192,5 +194,46 @@ class VoiceSessionTest {
         session.waitFor("text") { it == Success("hello") }
 
         assertEquals(WavEncoder.HEADER_SIZE + 55 * 32_000, transcriber.sent.single().size)
+    }
+
+    @Test
+    fun `a language chosen while speaking is the one that is used`() {
+        val transcriber = FakeTranscriber()
+        val session = repository(transcriber).startAndSpeak()
+
+        session.setLanguages(listOf("sv"))
+        session.stop()
+
+        session.waitFor("text") { it is Success }
+        assertEquals(listOf("sv"), transcriber.configs.single().languages)
+    }
+
+    @Test
+    fun `shows how loud it is and for how long`() {
+        val session = repository(FakeTranscriber()).startAndSpeak()
+
+        waitUntil("a second") { session.seconds.value >= 1 }
+        assertTrue("${session.level.value}", session.level.value in 0.5f..1f)
+        session.cancel()
+
+        val silent = FakeMicrophone(ByteArray(1280))
+        val quiet = repository(FakeTranscriber(), silent).startAndSpeak(silent)
+        assertEquals(0f, quiet.level.value)
+        quiet.cancel()
+    }
+
+    @Test
+    fun `every text is passed on once, and nothing else is`() {
+        val texts = CopyOnWriteArrayList<String>()
+        var answer = "hello"
+        val transcriber = FakeTranscriber { answer }
+        val repository = VoiceInputRepository(microphone, transcriber, { config }) { text, _ -> texts += text }
+
+        repository.startAndSpeak().apply { stop(); waitFor("text") { it is Success } }
+        repository.startAndSpeak().cancel()
+        answer = ""
+        repository.startAndSpeak().apply { stop(); waitFor("empty text") { it is Success } }
+
+        assertEquals(listOf("hello"), texts.toList())
     }
 }

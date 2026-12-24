@@ -18,7 +18,7 @@ class DeviceMicrophone(
     override fun open(): PcmSource {
         val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
         if (permission != PackageManager.PERMISSION_GRANTED) {
-            throw MicrophoneException("Microphone access is off.\nAllow it in Android settings.")
+            throw MicrophoneException("Microphone access is off.\nAllow it to dictate.", needsPermission = true)
         }
 
         val smallest = AudioRecord.getMinBufferSize(AudioSpec.SAMPLE_RATE, CHANNEL, ENCODING)

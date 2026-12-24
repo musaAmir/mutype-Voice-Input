@@ -1,6 +1,5 @@
 package com.voiceinput.assistant.data.network
 
-import com.voiceinput.assistant.data.model.AIModel
 import com.voiceinput.assistant.data.model.Provider
 import com.voiceinput.assistant.data.model.VoiceInputConfig
 import java.io.IOException
@@ -16,28 +15,10 @@ interface Transcriber {
 class TranscriptionException(
     override val message: String,
     /** Whether sending the same recording again may work. */
-    val canRetry: Boolean
+    val canRetry: Boolean,
+    /** Whether it has to be put right in Settings. */
+    val inSettings: Boolean = false
 ) : IOException(message)
-
-/** The form fields that OpenAI and Groq want beside the audio. */
-object TranscriptionFields {
-
-    fun forConfig(config: VoiceInputConfig): List<Pair<String, String>> {
-        val fields = mutableListOf(
-            "model" to config.model.id,
-            "response_format" to "json"
-        )
-        if (config.model == AIModel.GPT_TRANSCRIBE) {
-            // Takes every language that may be spoken, in a field that older models don't have.
-            config.languages.forEach { fields += "languages[]" to it }
-        } else {
-            // Takes one language at most. Several mean that the model has to detect it.
-            config.languages.singleOrNull()?.let { fields += "language" to it }
-            fields += "temperature" to config.temperature.toString()
-        }
-        return fields
-    }
-}
 
 /**
  * Explains a failed request in two short lines. The provider's own message is left out,
@@ -48,11 +29,17 @@ object TranscriptionErrors {
     fun forStatus(provider: Provider, status: Int): TranscriptionException {
         val name = provider.displayName
         return when (status) {
-            400 -> TranscriptionException("$name didn't accept the request.\nCheck the key and model in Settings.", false)
-            401, 403 -> TranscriptionException("$name didn't accept the API key.\nCheck it in Settings.", false)
-            404 -> TranscriptionException("$name no longer has this model.\nChoose another in Settings.", false)
+            400, 422 -> TranscriptionException("$name didn't accept the request.\nCheck the key and model in Settings.", false, true)
+            401, 403 -> TranscriptionException("$name didn't accept the API key.\nCheck it in Settings.", false, true)
+            402 -> TranscriptionException("Your credit at $name is used up.", true)
+            404 -> TranscriptionException(
+                if (provider == Provider.CUSTOM) "$name has nothing at this address.\nCheck it in Settings."
+                else "$name no longer has this model.\nChoose another in Settings.",
+                false, true
+            )
             413 -> TranscriptionException("The recording is too long for $name.", false)
             429 -> TranscriptionException("$name's limit or credit is used up.", true)
+            in 300..399 -> TranscriptionException("$name sent the request on to another address.\nCheck it in Settings.", false, true)
             else -> TranscriptionException("$name has a problem right now.", status == 408 || status >= 500)
         }
     }
