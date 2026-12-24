@@ -54,17 +54,17 @@
             </intent-filter>
         </activity>
 
-        <!-- The button at the keyboard. Off until the user turns it on in Android's settings. -->
+        <!-- The voice keyboard. Off until the user turns it on in Android's list of keyboards. -->
         <service
-            android:name=".services.KeyboardButtonService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:name=".services.VoiceKeyboardService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.view.InputMethod" />
             </intent-filter>
             <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/keyboard_button" />
+                android:name="android.view.im"
+                android:resource="@xml/voice_keyboard" />
         </service>
 
     </application>

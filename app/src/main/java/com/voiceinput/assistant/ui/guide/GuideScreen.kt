@@ -58,7 +58,7 @@ import com.voiceinput.assistant.data.repository.Settings
 import com.voiceinput.assistant.ui.VoiceApp
 import com.voiceinput.assistant.ui.VoiceRecognitionActivityModern
 import com.voiceinput.assistant.ui.appPage
-import com.voiceinput.assistant.services.KeyboardButton
+import com.voiceinput.assistant.services.VoiceKeyboard
 import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.components.AppIcon
 import com.voiceinput.assistant.ui.components.Done
@@ -80,11 +80,11 @@ fun GuideScreen(container: AppContainer, settings: Settings, onOpen: (String) ->
     var step by rememberSaveable { mutableIntStateOf(0) }
     var microphone by remember { mutableStateOf(context.hasMicrophone()) }
     var voiceApp by remember { mutableStateOf(VoiceApp.current(context)) }
-    var keyboardButton by remember { mutableStateOf(KeyboardButton.isOn(context)) }
+    var voiceKeyboard by remember { mutableStateOf(VoiceKeyboard.isOn(context)) }
     LifecycleResumeEffect(Unit) {
         microphone = context.hasMicrophone()
         voiceApp = VoiceApp.current(context)
-        keyboardButton = KeyboardButton.isOn(context)
+        voiceKeyboard = VoiceKeyboard.isOn(context)
         onPauseOrDispose {}
     }
     BackHandler(step > 0) { step-- }
@@ -119,7 +119,7 @@ fun GuideScreen(container: AppContainer, settings: Settings, onOpen: (String) ->
                     0 -> Welcome()
                     1 -> ChooseProvider(container, settings)
                     2 -> AllowMicrophone(settings, microphone) { microphone = it }
-                    3 -> ChooseVoiceApp(voiceApp, keyboardButton, { onOpen(Routes.KEYBOARD_BUTTON) }) { voiceApp = VoiceApp.current(context) }
+                    3 -> ChooseVoiceApp(voiceApp, voiceKeyboard, { onOpen(Routes.VOICE_KEYBOARD) }) { voiceApp = VoiceApp.current(context) }
                     4 -> TryIt(settings, microphone)
                 }
             }
@@ -133,7 +133,7 @@ fun GuideScreen(container: AppContainer, settings: Settings, onOpen: (String) ->
             val finished = when (step) {
                 1 -> settings.isReady
                 2 -> microphone
-                3 -> voiceApp is VoiceApp.Mutype || keyboardButton
+                3 -> voiceApp is VoiceApp.Mutype || voiceKeyboard
                 else -> true
             }
             val next: () -> Unit = { if (step < STEPS - 1) step++ else onFinish() }
@@ -254,7 +254,7 @@ private fun ColumnScope.AllowMicrophone(settings: Settings, allowed: Boolean, on
 
 @Composable
 private fun ColumnScope.ChooseVoiceApp(
-    voiceApp: VoiceApp, keyboardButton: Boolean, onKeyboardButton: () -> Unit, onAnswered: () -> Unit
+    voiceApp: VoiceApp, voiceKeyboard: Boolean, onVoiceKeyboard: () -> Unit, onAnswered: () -> Unit
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onAnswered() }
@@ -281,11 +281,11 @@ private fun ColumnScope.ChooseVoiceApp(
             }
         }
         Text("Does the keyboard's own voice typing open instead?", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
-        Text("Gboard and some other keyboards never open another app. mutype can show its own button when the keyboard is open, and write the text for you.")
-        if (keyboardButton) {
-            Done("The button at the keyboard is on")
+        Text("Gboard and some other keyboards never open another app. Use mutype's voice keyboard with them: switch to it, speak, and the text is written for you.")
+        if (voiceKeyboard) {
+            Done("The voice keyboard is on")
         } else {
-            FilledTonalButton(onKeyboardButton, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Set up the button") }
+            FilledTonalButton(onVoiceKeyboard, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Set up the voice keyboard") }
         }
     }
 }

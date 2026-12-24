@@ -6,7 +6,7 @@ Talk instead of typing on Android. Tap the microphone in your keyboard or app, s
 
 <p>
   <img src="images/guide.png" width="24%" alt="The welcome guide: Talk instead of typing">
-  <img src="images/button.png" width="24%" alt="The mutype button just above an open keyboard">
+  <img src="images/keyboard.png" width="24%" alt="The voice keyboard listening below a text field, in the place of the ordinary keyboard">
   <img src="images/overlay.png" width="24%" alt="The panel that listens, with sound waves, language, Cancel and Done">
   <img src="images/home.png" width="24%" alt="The home screen with a large Dictate button and recent texts">
 </p>
@@ -18,7 +18,7 @@ Talk instead of typing on Android. Tap the microphone in your keyboard or app, s
 - **Several languages.** Choose the ones you speak, or change language in the middle of a recording.
 - **Vocabulary.** Names and words that are often misspelled are sent along as a hint.
 - **History.** Search, copy and share earlier texts. Only text, only on the phone, and you can turn it off.
-- **A button at the keyboard.** For keyboards that don't open other voice apps. It shows up when the keyboard does, writes the text where the cursor is, and goes away with the keyboard.
+- **A voice keyboard.** For keyboards that don't open other voice apps. Switch to it and speak. It writes the text where the cursor is, and your own keyboard comes back.
 - **Light, dark or black**, in the phone's own colors on Android 12 and later.
 
 ## Get started
@@ -34,15 +34,21 @@ A guide takes you through the rest the first time you open mutype:
 
 Then tap the microphone in your keyboard, speak, and tap **Done**. Tapping outside the panel also means done. **Cancel** or Back throws the recording away without sending it.
 
-**Does your keyboard open mutype?** The keyboard has to let another app listen. Some do, such as SwiftKey. Others, such as Gboard, use their own voice typing. Turn on the button at the keyboard with those.
+**Does your keyboard open mutype?** The keyboard has to let another app listen. Some do, such as SwiftKey. Others, such as Gboard, use their own voice typing. Use the voice keyboard with those.
 
-### The button at the keyboard
+### The voice keyboard
 
-Turn it on under **Button at the keyboard** on the home screen. You can drag it, for example on top of the keyboard's own microphone.
+Turn it on under **Voice keyboard** on the home screen. Then, in any app:
 
-It uses Android's accessibility permission, the only way for an app to notice another app's keyboard and write in its fields. Android warns that such an app can see and control the screen. mutype uses it to see that the keyboard is open, find the field you are in, and write there. The button doesn't show up for passwords.
+1. Tap a text field, so that your keyboard opens.
+2. Tap the small keyboard icon at the bottom of the screen, and choose mutype. It listens at once.
+3. Tap **Done**. The text is written, and your own keyboard comes back.
 
-If mutype is gray in the list, or Android says **Restricted setting**: open the app info for mutype, tap the three dots, and choose **Allow restricted settings**. Android 13 and later do this with apps that don't come from an app store. In Android 17, Advanced Protection turns off this permission for all apps that aren't accessibility tools, and the button can't be used.
+If the icon is missing, many keyboards let you hold down the space bar or the globe key instead.
+
+Android warns that a keyboard may collect all the text you type. It says so about every keyboard. This one has no keys, so there is no typing to collect. It doesn't listen in password fields.
+
+Web pages sometimes let go of the text field when you switch keyboard. mutype then asks you to tap the field again. If you don't, the text is copied so that you can paste it.
 
 ## Providers
 
@@ -70,11 +76,11 @@ Your own server needs an `https` address, unless it is on your own network, such
 - A silent recording isn't sent, so the model can't invent words.
 - API keys are encrypted with a key that stays on the phone. Each one is sent only to its own provider.
 - Keys and history are left out of backups.
-- The button at the keyboard is off until you turn it on. What it sees on the screen is never saved or sent.
+- The voice keyboard is off until you turn it on. It looks at the character on each side of the cursor to get the spaces right, and at the last few before it to check that the text arrived. They are never saved or sent.
 
 ## Updating
 
-From 2.0, the button at the keyboard replaces the floating button. Turn it on once, and mutype no longer needs to be allowed over other apps.
+From 2.0, the voice keyboard replaces the floating button, and mutype no longer needs to be allowed over other apps.
 
 From 1.1, your key, model, language and theme are kept if you install over the old app. Android only allows that if both are signed with the same key. Otherwise you have to uninstall the old one first, and its settings are lost. Android may ask once more which app to use for voice input: pick mutype and **Always**. OpenAI's older models [stop working on February 26, 2027](https://developers.openai.com/api/docs/deprecations), so they are replaced by GPT-Transcribe.
 
@@ -96,6 +102,16 @@ cd mutype-Voice-Input
 
 The tests need no phone and no API keys. They check what is sent to every provider, recording, cancelling, retrying, settings, history and key storage.
 
+### The button at the keyboard
+
+An extra that isn't in the app unless you ask for it. A mutype button shows up when the keyboard does, and writes the text where the cursor is, with no keyboard to switch:
+
+```bash
+./gradlew installDebug -PkeyboardButton
+```
+
+It needs Android's accessibility permission, the only way for an app to notice another app's keyboard and write in its fields. Google Play Protect [blocks apps with that permission](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=en) when they are installed from a downloaded file, so don't share this version as a download. If Android says **Restricted setting** when you turn it on: open the app info for mutype, tap the three dots, and choose **Allow restricted settings**.
+
 ### Where things are
 
 The app is written in Kotlin with Jetpack Compose. Everything is under `app/src/main/java/com/voiceinput/assistant/`:
@@ -107,7 +123,7 @@ The app is written in Kotlin with Jetpack Compose. Everything is under `app/src/
 | `data/audio/` | The microphone and the WAV format |
 | `data/repository/` | Settings, encrypted keys, and one dictation from start to text |
 | `data/history/` | The saved texts |
-| `services/` | The button at the keyboard |
+| `services/` | The voice keyboard, and the button at the keyboard |
 
 To add a provider, add it to `Provider` and `AIModel` in `data/model/VoiceInputConfig.kt`, describe its request in `SpeechApi.kt`, and add a test in `SpeechApiTest.kt`.
 

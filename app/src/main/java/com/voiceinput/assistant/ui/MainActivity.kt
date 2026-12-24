@@ -31,6 +31,7 @@ import com.voiceinput.assistant.ui.settings.LanguagesScreen
 import com.voiceinput.assistant.ui.settings.ProviderScreen
 import com.voiceinput.assistant.ui.settings.SettingsScreen
 import com.voiceinput.assistant.ui.settings.VocabularyScreen
+import com.voiceinput.assistant.ui.settings.VoiceKeyboardScreen
 import com.voiceinput.assistant.ui.theme.MutypeTheme
 
 object Routes {
@@ -41,6 +42,7 @@ object Routes {
     const val PROVIDER = "provider"
     const val LANGUAGES = "languages"
     const val VOCABULARY = "vocabulary"
+    const val VOICE_KEYBOARD = "voice_keyboard"
     const val KEYBOARD_BUTTON = "keyboard_button"
     const val APPEARANCE = "appearance"
     const val ABOUT = "about"
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         composable(Routes.PROVIDER) { ProviderScreen(container, settings, back) }
                         composable(Routes.LANGUAGES) { LanguagesScreen(config, settings, back) }
                         composable(Routes.VOCABULARY) { VocabularyScreen(config, settings, back) }
+                        composable(Routes.VOICE_KEYBOARD) { VoiceKeyboardScreen(config, back) }
                         composable(Routes.KEYBOARD_BUTTON) { KeyboardButtonScreen(config, back) }
                         composable(Routes.APPEARANCE) { AppearanceScreen(config, settings, back) }
                         composable(Routes.ABOUT) { AboutScreen(back) }

@@ -106,3 +106,21 @@ button that is there only while the keyboard is open, and for the text to be put
   on the clipboard. If the field is gone, the text is copied and a message says so.
 - A keyboard of our own was turned down: the user would lose the one they have.
 - New icon: the Greek letter mu holding a microphone.
+
+## Version 2.2: a voice keyboard, for everyone
+
+Google Play Protect refused to install 2.1 on the user's phone. It blocks downloaded apps that ask for the accessibility
+permission, by Google's own guidance, so others can expect the same.
+
+- The version for everyone has a voice keyboard instead: an Android input method with a microphone and no keys. This changes
+  the decision in 2.1. The user keeps their keyboard, because this one gives the place back after each dictation.
+- It listens as soon as someone switches to it, writes the text at the cursor, and switches back. Cancel and Back switch back
+  without writing. Password fields are never listened to.
+- If the text can't be written, because the field changed or a web page let go of it, it is copied. The end of the text is
+  read back to know that. Android 13 and later show what was copied; before that, mutype shows a message.
+- Web pages sometimes let go of the field when Android's list of keyboards closes, with any keyboard. The panel then opens
+  itself again, once, and asks for a tap in the field. Seen in about half of the tries in Chrome 109.
+- The button from 2.1 is only built with `-PkeyboardButton`. Its permission isn't in the ordinary app at all.
+
+Checked on an Android 13 emulator with Gboard, a made-up voice and a stand-in provider. Not checked: Android 15 and later,
+Android 8 and earlier, other keyboards, a real phone, a real voice, and whether Play Protect accepts the app.

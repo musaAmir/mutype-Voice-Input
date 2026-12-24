@@ -79,7 +79,7 @@ class KeyboardButtonService : AccessibilityService() {
         if (dragging) return
         val bounds = Rect()
         windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.getBoundsInScreen(bounds)
-        if (bounds.isEmpty || isPassword()) {
+        if (bounds.isEmpty || isPassword() || VoiceKeyboard.isInUse(this)) {
             hide()
         } else {
             keyboardTop = bounds.top
@@ -91,7 +91,7 @@ class KeyboardButtonService : AccessibilityService() {
     private fun isPassword(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val editor = inputMethod?.takeIf { it.currentInputStarted }?.currentInputEditorInfo
-            if (editor != null) return KeyboardButton.isPassword(editor.inputType)
+            if (editor != null) return TextField.isPassword(editor.inputType)
         }
         return focusedField()?.isPassword == true
     }
@@ -249,7 +249,7 @@ class KeyboardButtonService : AccessibilityService() {
         val written = field.text.takeUnless { hint }
         val before = written?.getOrNull(field.textSelectionStart - 1)
         val after = written?.getOrNull(field.textSelectionEnd)
-        copy(KeyboardButton.spaced(before, text, after), null)
+        copy(TextField.spaced(before, text, after), null)
         return field.performAction(AccessibilityNodeInfo.ACTION_PASTE)
     }
 
@@ -263,7 +263,7 @@ class KeyboardButtonService : AccessibilityService() {
         val around = connection.getSurroundingText(1, 1, 0)
         val before = around?.run { this.text.getOrNull(selectionStart - 1) }
         val after = around?.run { this.text.getOrNull(selectionEnd) }
-        connection.commitText(KeyboardButton.spaced(before, text, after), 1, null)
+        connection.commitText(TextField.spaced(before, text, after), 1, null)
         return true
     }
 

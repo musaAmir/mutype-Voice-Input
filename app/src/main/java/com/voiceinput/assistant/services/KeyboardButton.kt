@@ -5,15 +5,18 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
+import com.voiceinput.assistant.BuildConfig
 import kotlin.math.roundToInt
 
 /** The button that shows while the keyboard is open. Only the user can turn it on, in Android's settings. */
 object KeyboardButton {
 
+    /** Not in the app that everyone can download, see src/button/AndroidManifest.xml. */
+    const val AVAILABLE = BuildConfig.KEYBOARD_BUTTON
+
     private fun service(context: Context) = ComponentName(context, KeyboardButtonService::class.java)
 
-    fun isOn(context: Context): Boolean =
+    fun isOn(context: Context): Boolean = AVAILABLE &&
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             .orEmpty().split(':').any { ComponentName.unflattenFromString(it) == service(context) }
 
@@ -23,25 +26,6 @@ object KeyboardButton {
         return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             .putExtra(":settings:fragment_args_key", name)
             .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", name) })
-    }
-
-    /** Whether a field with this [inputType] is for a password or a code. */
-    fun isPassword(inputType: Int): Boolean {
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return when (inputType and InputType.TYPE_MASK_CLASS) {
-            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            else -> false
-        }
-    }
-
-    /** [text] with the spaces it needs between the characters on each side of the cursor. */
-    fun spaced(before: Char?, text: String, after: Char?): String {
-        val start = if (before == null || before.isWhitespace() || before in "([{\"'“‘«¿¡/@#-") "" else " "
-        val end = if (after != null && after.isLetterOrDigit()) " " else ""
-        return start + text + end
     }
 }
 

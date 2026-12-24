@@ -31,6 +31,7 @@ import com.voiceinput.assistant.data.repository.AppTheme
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.Settings
 import com.voiceinput.assistant.services.KeyboardButton
+import com.voiceinput.assistant.services.VoiceKeyboard
 import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.components.LanguageList
 import com.voiceinput.assistant.ui.components.LinkRow
@@ -47,8 +48,10 @@ import com.voiceinput.assistant.ui.components.openWeb
 fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (String) -> Unit, onBack: () -> Unit) =
     ScrollingScreen("Settings", onBack) {
         val context = LocalContext.current
+        var voiceKeyboard by remember { mutableStateOf(VoiceKeyboard.isOn(context)) }
         var keyboardButton by remember { mutableStateOf(KeyboardButton.isOn(context)) }
         LifecycleResumeEffect(Unit) {
+            voiceKeyboard = VoiceKeyboard.isOn(context)
             keyboardButton = KeyboardButton.isOn(context)
             onPauseOrDispose {}
         }
@@ -65,8 +68,13 @@ fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (St
         ) { onOpen(Routes.VOCABULARY) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         LinkRow("Appearance", settings.theme.displayName) { onOpen(Routes.APPEARANCE) }
-        LinkRow("Button at the keyboard", if (keyboardButton) "On" else "Off. It works with every keyboard.") {
-            onOpen(Routes.KEYBOARD_BUTTON)
+        LinkRow("Voice keyboard", if (voiceKeyboard) "On" else "Off. It works in every app.") {
+            onOpen(Routes.VOICE_KEYBOARD)
+        }
+        if (KeyboardButton.AVAILABLE) {
+            LinkRow("Button at the keyboard", if (keyboardButton) "On" else "Off. It works with every keyboard.") {
+                onOpen(Routes.KEYBOARD_BUTTON)
+            }
         }
         SwitchRow(
             "Save history",
@@ -135,7 +143,10 @@ fun AboutScreen(onBack: () -> Unit) = ScrollingScreen("About and privacy", onBac
     Text("mutype ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineSmall)
     Note("mutype has no server, no account and no tracking.")
     Note("The microphone is on only while the panel says Listening. The recording is kept in memory, sent to the provider you chose, and then forgotten. The provider's own terms say what happens to it there.")
-    Note("The button at the keyboard is off until you turn it on. What it sees on the screen is never saved or sent.")
+    Note("The voice keyboard is off until you turn it on. It only sees the characters around the cursor, and never saves or sends them.")
+    if (KeyboardButton.AVAILABLE) {
+        Note("The button at the keyboard is off until you turn it on. What it sees on the screen is never saved or sent.")
+    }
     Note("Your keys are encrypted on this phone. Keys and history are left out of backups.")
     LinkRow("Source code", "github.com/musaAmir/mutype-Voice-Input") {
         context.openWeb("https://github.com/musaAmir/mutype-Voice-Input")
