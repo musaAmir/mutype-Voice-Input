@@ -1,206 +1,114 @@
 package com.voiceinput.assistant.ui
 
-import android.Manifest
-import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.Toast
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import com.karumi.dexter.Dexter
-import com.karumi.dexter.MultiplePermissionsReport
-import com.karumi.dexter.PermissionToken
-import com.karumi.dexter.listener.PermissionRequest
-import com.karumi.dexter.listener.multi.MultiplePermissionsListener
-import com.voiceinput.assistant.R
-import com.voiceinput.assistant.data.model.TranscriptionResult
-import com.voiceinput.assistant.databinding.ActivityMainBinding
-import com.voiceinput.assistant.viewmodels.MainViewModel
-import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.voiceinput.assistant.container
+import com.voiceinput.assistant.ui.guide.GuideScreen
+import com.voiceinput.assistant.ui.history.HistoryScreen
+import com.voiceinput.assistant.ui.home.HomeScreen
+import com.voiceinput.assistant.ui.settings.AboutScreen
+import com.voiceinput.assistant.ui.settings.AppearanceScreen
+import com.voiceinput.assistant.ui.settings.LanguagesScreen
+import com.voiceinput.assistant.ui.settings.ProviderScreen
+import com.voiceinput.assistant.ui.settings.SettingsScreen
+import com.voiceinput.assistant.ui.settings.VocabularyScreen
+import com.voiceinput.assistant.ui.theme.MutypeTheme
 
-@AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+object Routes {
+    const val GUIDE = "guide"
+    const val HOME = "home"
+    const val HISTORY = "history"
+    const val SETTINGS = "settings"
+    const val PROVIDER = "provider"
+    const val LANGUAGES = "languages"
+    const val VOCABULARY = "vocabulary"
+    const val APPEARANCE = "appearance"
+    const val ABOUT = "about"
+}
 
-    private lateinit var binding: ActivityMainBinding
-    private val viewModel: MainViewModel by viewModels()
+class MainActivity : ComponentActivity() {
+
+    /** The screen that the overlay asked for, until it has been opened. */
+    private var requested by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) requested = intent.getStringExtra(EXTRA_SCREEN)
 
-        setupClickListeners()
-        observeViewModel()
-    }
+        val container = container
+        setContent {
+            val settings by container.configuration.settings.collectAsStateWithLifecycle()
+            val history by container.history.entries.collectAsStateWithLifecycle()
+            val config = container.configuration
+            MutypeTheme(settings) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val nav = rememberNavController()
+                    val start = remember { if (settings.guideDone) Routes.HOME else Routes.GUIDE }
+                    val back: () -> Unit = { nav.back() }
 
-    override fun onResume() {
-        super.onResume()
-        // Update configuration display when returning from settings
-        updateConfigDisplay()
-    }
-
-    private fun setupClickListeners() {
-        binding.btnMicrophone.setOnClickListener {
-            requestAudioPermission()
-        }
-        binding.btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-        
-        // Implement copy button
-        binding.btnCopy.setOnClickListener {
-            copyTranscribedText()
-        }
-        
-        // Implement clear button
-        binding.btnClear.setOnClickListener {
-            clearTranscribedText()
-        }
-    }
-    
-    private fun copyTranscribedText() {
-        val transcribedText = binding.tvTranscribedText.text.toString()
-        if (transcribedText.isNotEmpty()) {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transcribed Text", transcribedText)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Text copied to clipboard", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "No text to copy", Toast.LENGTH_SHORT).show()
-        }
-    }
-    
-    private fun clearTranscribedText() {
-        viewModel.clearTranscription()
-        binding.tvTranscribedText.text = ""
-        binding.layoutTranscription.visibility = View.GONE
-        binding.tvStatus.text = if (viewModel.isConfigured()) "Tap microphone to start" else "Configure your AI model in Settings to get started"
-        Toast.makeText(this, "Text cleared", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun requestAudioPermission() {
-        Dexter.withContext(this)
-            .withPermissions(Manifest.permission.RECORD_AUDIO)
-            .withListener(object : MultiplePermissionsListener {
-                override fun onPermissionsChecked(report: MultiplePermissionsReport?) {
-                    report?.let {
-                        if (it.areAllPermissionsGranted()) {
-                            viewModel.onPermissionsGranted()
-                            toggleRecording()
+                    NavHost(nav, startDestination = start) {
+                        composable(Routes.GUIDE) {
+                            GuideScreen(container, settings) {
+                                config.setGuideDone()
+                                nav.navigate(Routes.HOME) { popUpTo(nav.graph.id) { inclusive = true } }
+                            }
                         }
+                        composable(Routes.HOME) { HomeScreen(settings, history, nav::open) }
+                        composable(Routes.HISTORY) { HistoryScreen(container.history, history, settings, back) }
+                        composable(Routes.SETTINGS) { SettingsScreen(config, settings, nav::open, back) }
+                        composable(Routes.PROVIDER) { ProviderScreen(container, settings, back) }
+                        composable(Routes.LANGUAGES) { LanguagesScreen(config, settings, back) }
+                        composable(Routes.VOCABULARY) { VocabularyScreen(config, settings, back) }
+                        composable(Routes.APPEARANCE) { AppearanceScreen(config, settings, back) }
+                        composable(Routes.ABOUT) { AboutScreen(back) }
+                    }
+
+                    LaunchedEffect(requested) {
+                        // In the guide, the provider is one of the steps anyway.
+                        requested?.let { if (settings.guideDone) nav.open(it) }
+                        requested = null
                     }
                 }
-
-                override fun onPermissionRationaleShouldBeShown(
-                    permissions: MutableList<PermissionRequest>?,
-                    token: PermissionToken?
-                ) {
-                    token?.continuePermissionRequest()
-                }
-            }).check()
-    }
-
-    private fun toggleRecording() {
-        if (viewModel.isRecording.value) {
-            viewModel.stopRecording()
-        } else {
-            // Launch voice recognition as proper voice input
-            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, 
-                        android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak now...")
-            }
-            
-            // Check if our modern activity can handle this intent
-            if (intent.resolveActivity(packageManager) != null) {
-                startActivityForResult(intent, VOICE_RECOGNITION_REQUEST_CODE)
-            } else {
-                // Fallback to direct launch
-                // CONSISTENCY FIX: Reset state before launching to prevent double-tap issues
-                viewModel.startFreshRecordingSession()
-                val fallbackIntent = Intent(this, VoiceRecognitionActivityModern::class.java)
-                startActivity(fallbackIntent)
             }
         }
     }
-    
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requested = intent.getStringExtra(EXTRA_SCREEN)
+    }
+
     companion object {
-        private const val VOICE_RECOGNITION_REQUEST_CODE = 1001
-    }
-    
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        
-        if (requestCode == VOICE_RECOGNITION_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
-            val results = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
-            val transcribedText = results?.firstOrNull() ?: data?.getStringExtra("transcribed_text")
-            
-            if (!transcribedText.isNullOrEmpty()) {
-                binding.tvTranscribedText.text = transcribedText
-                binding.layoutTranscription.visibility = View.VISIBLE
-                binding.tvStatus.text = "Transcription complete. Tap microphone to record again."
-            }
-        }
-    }
+        private const val EXTRA_SCREEN = "screen"
 
-    private fun updateConfigDisplay() {
-        binding.tvCurrentConfig.text = viewModel.getCurrentModelDisplay()
-        // Update initial status based on configuration
-        if (!viewModel.isRecording.value) {
-            binding.tvStatus.text = if (viewModel.isConfigured()) "Tap microphone to start" else "Configure your AI model in Settings to get started"
-        }
+        fun openProvider(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_SCREEN, Routes.PROVIDER)
     }
+}
 
-    private fun observeViewModel() {
-        lifecycleScope.launch {
-            viewModel.isRecording.collectLatest { isRecording ->
-                if (isRecording) {
-                    binding.btnMicrophone.setImageResource(R.drawable.ic_stop)
-                    binding.tvStatus.text = "Recording..."
-                    binding.progressBar.visibility = View.GONE
-                } else {
-                    binding.btnMicrophone.setImageResource(R.drawable.ic_microphone)
-                    // Don't automatically set status here - let transcription state handle it
-                }
-            }
-        }
+private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
-        lifecycleScope.launch {
-            viewModel.transcriptionState.collect { result ->
-                when (result) {
-                    is TranscriptionResult.Success -> {
-                        binding.progressBar.visibility = View.GONE
-                        if (result.text.isNotEmpty()) {
-                            binding.tvTranscribedText.text = result.text
-                            binding.layoutTranscription.visibility = View.VISIBLE
-                            binding.tvStatus.text = "Transcription complete. Tap microphone to record again."
-                        } else {
-                            binding.tvStatus.text = "No speech detected. Tap microphone to try again."
-                        }
-                    }
-                    is TranscriptionResult.Error -> {
-                        binding.progressBar.visibility = View.GONE
-                        binding.tvStatus.text = "Error: ${result.message}"
-                    }
-                    is TranscriptionResult.Processing -> {
-                        binding.progressBar.visibility = View.VISIBLE
-                        binding.tvStatus.text = "Processing..."
-                    }
-                    null -> {
-                        // Initial state or cleared state - do nothing
-                    }
-                }
-            }
-        }
-
-        // Initial configuration display
-        updateConfigDisplay()
-    }
+/** A second tap on "Back" during the animation would otherwise leave an empty screen. */
+private fun NavHostController.back() {
+    if (previousBackStackEntry != null) popBackStack()
 }

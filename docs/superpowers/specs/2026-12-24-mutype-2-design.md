@@ -1,0 +1,95 @@
+# mutype 2.0: design
+
+Approved in conversation on 2026-12-24. The goal is a complete, modern version of the app:
+new design, more providers, a few new features, and a welcome guide that makes a new user
+understand how to use it.
+
+## What must not break
+
+The main way in is the microphone the phone already has, in a keyboard or in an app. Android
+asks for a voice app, mutype opens, listens, and hands the text back, and the caller inserts it.
+This works in 1.1. Every step of the work is checked against it.
+
+- The overlay keeps its class name, `ui.VoiceRecognitionActivityModern`, so that a phone where
+  mutype is already chosen with "Always" keeps that choice.
+- `applicationId`, saved settings, model ids and encrypted keys from 1.1 and from the draft stay valid.
+- From the draft: audio is only in memory, Cancel sends nothing, the microphone is off when the
+  overlay is gone, each key goes only to its own provider, keys are left out of backups.
+
+## Approaches considered
+
+1. **Keep the core from the draft, replace all screens with Compose (chosen).** The recording,
+   session and key code is new and tested. The screens are what is old.
+2. Restyle the XML layouts. Less work, but the overlay's states and motion stay hard to build.
+3. Rewrite everything. Throws away tested fixes for no gain.
+
+For getting text into other apps, a floating button that types through an accessibility service and
+a separate voice keyboard were both considered. The user's own flow needs neither, so neither is built.
+
+## Screens
+
+- **Welcome**, first start only, and again from Settings. Five steps with a progress indicator, each
+  with one action and a way to go on without it:
+  1. What mutype does, with an animated picture of the flow.
+  2. Choose a provider and paste a key. A link to where keys are made, and a check that the key works.
+  3. Allow the microphone.
+  4. Make mutype the voice app: which button to press in a keyboard or app, and to pick mutype and "Always".
+  5. Try it: a text field and a microphone that opens the real overlay. Success ends the guide.
+- **Home**: large microphone, chosen provider and languages (tap to change), recent texts, and a card
+  that says what is missing if there is no key or no microphone permission.
+- **Overlay**: a panel at the bottom. Starts listening at once. Sound waves that follow the voice, time,
+  language chip, Cancel and Done. Then "Transcribing", then it closes. Errors say what to do, with
+  "Try again" (same recording) or "Open settings".
+- **History**: search, copy, share, delete one, delete all. Can be turned off.
+- **Settings**: provider and model, languages, vocabulary, appearance, floating button, history, guide, about.
+
+Appearance: system, light, dark, or black. Colors from the phone on Android 12 and later, with a palette
+of our own otherwise or when turned off. English only. The app is called mutype everywhere.
+
+## Providers
+
+| Provider | Model id | Languages sent | Vocabulary |
+|---|---|---|---|
+| OpenAI | `gpt-transcribe` | `languages[]` | `keywords[]` |
+| Groq | `whisper-large-v3-turbo`, `whisper-large-v3` | `language`, if exactly one | `prompt` |
+| Google Cloud Speech | `latest_long` | one, required | phrase hints |
+| Google Gemini | `gemini-transcribe-1` | `language_codes` | `custom_vocabulary` |
+| ElevenLabs | `scribe_v3` | `language_code` + `secondary_language_codes` | `keyterms` |
+| Mistral | `voxtral-mini-transcribe-3` | `language` for one, `languages` for two to five | `context_bias` |
+| Deepgram | `nova-3`, `language=multi` | `language_hint` | `keyterm` |
+| AssemblyAI | `universal-3-6-pro`, direct endpoint | `language_codes` | `keyterms_prompt` |
+| Own server | typed by the user, OpenAI's format | `language`, if exactly one | `prompt` |
+
+- Gemini and Google Cloud Speech are separate providers with separate keys.
+- OpenAI's three models that shut down on February 26, 2027 are replaced by GPT-Transcribe when settings are read.
+- An own server must use https, except on a private network address. Its key is optional.
+
+## New features
+
+- **Vocabulary**: words and names, one per line, sent only to providers that take them.
+- **Quick language change**: a chip in the overlay and on Home. In the overlay it applies to the recording in progress.
+- **History**: text, time and provider. Never audio. Kept on the phone, out of backups, at most 500 entries.
+
+## Not in this version
+
+Offline recognition, AI that rewrites the text, typing through an accessibility service, a keyboard of our own.
+
+## Technical choices
+
+- AGP 9.5, Gradle 9.9, Kotlin 2.5, Compose with Material 3, minSdk 24. Hilt goes away: it did not support
+  the current Kotlin, and `AppContainer` connects the few parts there are.
+- One plain request builder and answer parser per provider on OkHttp and Gson. Retrofit, Lottie, view binding
+  and LiveData go away.
+- History is a JSON file in the no-backup folder. A database would be a dependency for one short list.
+- The classic overlay (`VoiceRecognitionActivity`) is removed, so mutype is listed once as a voice app.
+- Build output and editor history that were committed by mistake are untracked, in a commit of their own.
+
+## How it is checked
+
+Unit tests for every provider's request and answer against a local server, settings migration, history,
+vocabulary and sessions. On an emulator: first start, the guide, another app asking for speech and getting text back,
+cancel, rotation, no network, denied microphone, floating button, light, dark, black, large text.
+Not possible without the user: real API keys, a real voice, and updating a signed 1.1 installation.
+
+Checked on 2026-12-24 on an Android 13 emulator with a stand-in provider and a made-up voice. Other Android
+versions, real providers and a real phone remain.

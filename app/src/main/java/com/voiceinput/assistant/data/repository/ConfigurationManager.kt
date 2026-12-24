@@ -1,123 +1,146 @@
 package com.voiceinput.assistant.data.repository
 
-import android.content.Context
-import android.content.SharedPreferences
-import com.google.gson.Gson
 import com.voiceinput.assistant.data.model.AIModel
+import com.voiceinput.assistant.data.model.Languages
+import com.voiceinput.assistant.data.model.Provider
 import com.voiceinput.assistant.data.model.VoiceInputConfig
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
+import com.voiceinput.assistant.data.model.Vocabulary
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-@Singleton
-class ConfigurationManager @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val gson: Gson
+enum class AppTheme(val displayName: String) {
+    SYSTEM("Same as the phone"),
+    LIGHT("Light"),
+    DARK("Dark"),
+    BLACK("Black")
+}
+
+/** Everything the user has chosen, except the keys themselves. */
+data class Settings(
+    val model: AIModel,
+    val languages: List<String>,
+    val vocabulary: List<String>,
+    val customUrl: String,
+    val customModel: String,
+    val theme: AppTheme,
+    val phoneColors: Boolean,
+    val floatingButton: Boolean,
+    val keepHistory: Boolean,
+    val guideDone: Boolean,
+    /** Providers that have a key. */
+    val withKey: Set<Provider>
 ) {
-    
-    private val prefs: SharedPreferences = context.getSharedPreferences(
-        "voice_input_config", 
-        Context.MODE_PRIVATE
-    )
-    
-    companion object {
-        private const val KEY_CONFIG = "current_config"
-        private const val KEY_API_KEY = "api_key"
-        private const val KEY_MODEL = "selected_model"
-        private const val KEY_LANGUAGE = "selected_language"
-        private const val KEY_TEMPERATURE = "temperature"
-        private const val KEY_AUTO_START_RECORDING = "auto_start_recording"
-        private const val KEY_TRANSCRIPTION_DELAY = "transcription_delay"
-        private const val KEY_APP_THEME = "app_theme"
-        private const val KEY_FLOATING_BUTTON_ENABLED = "floating_button_enabled"
+    /** Whether [provider] could be used right now. */
+    fun isReady(provider: Provider): Boolean = VoiceInputConfig(
+        apiKey = if (provider in withKey) "saved" else "",
+        model = provider.models.first(),
+        customUrl = customUrl
+    ).problem == null
+
+    val isReady: Boolean get() = isReady(model.provider)
+}
+
+/** Reads and saves settings. Every change is saved at once and shows in [settings]. */
+class ConfigurationManager(
+    private val prefs: KeyValueStore,
+    private val apiKeys: ApiKeyStore
+) {
+
+    // The names are what versions 1.1 and older used, so that their settings are still found.
+    private companion object {
+        const val MODEL = "selected_model"
+        const val LANGUAGES = "selected_language"
+        const val THEME = "app_theme"
+        const val FLOATING_BUTTON = "floating_button_enabled"
+        const val VOCABULARY = "vocabulary"
+        const val CUSTOM_URL = "custom_url"
+        const val CUSTOM_MODEL = "custom_model"
+        const val PHONE_COLORS = "phone_colors"
+        const val KEEP_HISTORY = "keep_history"
+        const val GUIDE_DONE = "guide_done"
+
+        // Version 1.1 and older kept the API key here, readable, in two places.
+        const val OLD_CONFIG = "current_config"
+        const val OLD_API_KEY = "api_key"
     }
-    
-    enum class AppTheme {
-        DARK_BLUE,    // Current theme
-        AMOLED_BLACK, // Pure black for AMOLED
-        DARK_GRAY     // Regular dark theme
+
+    init {
+        moveOldApiKey()
     }
-    
-    fun saveConfiguration(config: VoiceInputConfig) {
-        prefs.edit().apply {
-            putString(KEY_CONFIG, gson.toJson(config))
-            putString(KEY_API_KEY, config.apiKey)
-            putString(KEY_MODEL, config.model.id)
-            putString(KEY_LANGUAGE, config.language)
-            putFloat(KEY_TEMPERATURE, config.temperature)
-            apply()
+
+    private val _settings = MutableStateFlow(read())
+    val settings: StateFlow<Settings> = _settings.asStateFlow()
+
+    /** Encrypts a key saved by an older version, and removes the readable copies. */
+    private fun moveOldApiKey() {
+        val oldKey = prefs.string(OLD_API_KEY) ?: return
+        val provider = AIModel.fromId(prefs.string(MODEL)).provider
+        try {
+            if (apiKeys.get(provider).isEmpty()) apiKeys.set(provider, oldKey)
+        } catch (e: Exception) {
+            return // Encryption isn't available right now. Try again at the next start.
+        }
+        if (apiKeys.get(provider).isNotEmpty() || ApiKeyStore.clean(oldKey).isEmpty()) {
+            prefs.put(OLD_CONFIG to null, OLD_API_KEY to null)
         }
     }
-    
-    fun getCurrentConfig(): VoiceInputConfig? {
-        val configJson = prefs.getString(KEY_CONFIG, null)
-        return if (configJson != null) {
-            try {
-                gson.fromJson(configJson, VoiceInputConfig::class.java)
-            } catch (e: Exception) {
-                // Return default config if parsing fails
-                getDefaultConfig()
-            }
-        } else {
-            // Return default config if no config exists
-            getDefaultConfig()
-        }
-    }
-    
-    private fun getDefaultConfig(): VoiceInputConfig {
-        return VoiceInputConfig(
-            apiKey = getApiKey(),
-            model = getSelectedModel(),
-            language = getSelectedLanguage(),
-            temperature = getTemperature()
+
+    private fun read(): Settings {
+        val withKey = Provider.entries.filter { apiKeys.get(it).isNotEmpty() }.toSet()
+        return Settings(
+            model = AIModel.fromId(prefs.string(MODEL)),
+            languages = Languages.parse(prefs.string(LANGUAGES)),
+            vocabulary = Vocabulary.parse(prefs.string(VOCABULARY).orEmpty()),
+            customUrl = prefs.string(CUSTOM_URL).orEmpty(),
+            customModel = prefs.string(CUSTOM_MODEL).orEmpty(),
+            theme = when (val saved = prefs.string(THEME)) {
+                "AMOLED_BLACK" -> AppTheme.BLACK
+                "DARK_BLUE", "DARK_GRAY" -> AppTheme.DARK
+                else -> AppTheme.entries.find { it.name == saved } ?: AppTheme.SYSTEM
+            },
+            phoneColors = prefs.boolean(PHONE_COLORS, true),
+            floatingButton = prefs.boolean(FLOATING_BUTTON, false),
+            keepHistory = prefs.boolean(KEEP_HISTORY, true),
+            // Whoever already has a key knows how the app works.
+            guideDone = prefs.boolean(GUIDE_DONE, withKey.isNotEmpty()),
+            withKey = withKey
         )
     }
-    
-    fun getApiKey(): String = prefs.getString(KEY_API_KEY, "") ?: ""
-    
-    fun getSelectedModel(): AIModel {
-        val modelId = prefs.getString(KEY_MODEL, AIModel.GROQ_WHISPER_LARGE_V3_TURBO.id) ?: AIModel.GROQ_WHISPER_LARGE_V3_TURBO.id
-        return AIModel.values().find { it.id == modelId } ?: AIModel.GROQ_WHISPER_LARGE_V3_TURBO
+
+    private fun save(vararg changes: Pair<String, Any?>) {
+        prefs.put(*changes)
+        _settings.value = read()
     }
-    
-    fun getSelectedLanguage(): String = prefs.getString(KEY_LANGUAGE, "auto") ?: "auto"
-    
-    fun getTemperature(): Float = prefs.getFloat(KEY_TEMPERATURE, 0.3f)
-    
-    fun getAutoStartRecording(): Boolean = prefs.getBoolean(KEY_AUTO_START_RECORDING, false)
-    
-    fun setAutoStartRecording(autoStart: Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_START_RECORDING, autoStart).apply()
+
+    fun setModel(model: AIModel) = save(MODEL to model.id)
+    fun setLanguages(codes: List<String>) = save(LANGUAGES to Languages.format(codes))
+    fun setVocabulary(words: List<String>) = save(VOCABULARY to Vocabulary.format(words))
+    fun setCustomServer(url: String, model: String) = save(CUSTOM_URL to url.trim(), CUSTOM_MODEL to model.trim())
+    fun setTheme(theme: AppTheme) = save(THEME to theme.name)
+    fun setPhoneColors(on: Boolean) = save(PHONE_COLORS to on)
+    fun setFloatingButton(on: Boolean) = save(FLOATING_BUTTON to on)
+    fun setKeepHistory(on: Boolean) = save(KEEP_HISTORY to on)
+    fun setGuideDone() = save(GUIDE_DONE to true)
+
+    fun getApiKey(provider: Provider): String = apiKeys.get(provider)
+
+    /** An empty key removes the saved one. Throws if the key can't be encrypted. */
+    fun setApiKey(provider: Provider, apiKey: String) {
+        apiKeys.set(provider, apiKey)
+        // Otherwise removing the key would bring the guide back.
+        save(GUIDE_DONE to _settings.value.guideDone)
     }
-    
-    fun getTranscriptionDelay(): Int = prefs.getInt(KEY_TRANSCRIPTION_DELAY, 2000) // Default 2 seconds
-    
-    fun setTranscriptionDelay(delayMs: Int) {
-        prefs.edit().putInt(KEY_TRANSCRIPTION_DELAY, delayMs).apply()
-    }
-    
-    fun getAppTheme(): AppTheme {
-        val themeName = prefs.getString(KEY_APP_THEME, AppTheme.DARK_GRAY.name) // CHANGED: Default to DARK_GRAY instead of DARK_BLUE
-        return try {
-            AppTheme.valueOf(themeName ?: AppTheme.DARK_GRAY.name)
-        } catch (e: IllegalArgumentException) {
-            AppTheme.DARK_GRAY // CHANGED: Fallback to DARK_GRAY instead of DARK_BLUE
-        }
-    }
-    
-    fun setAppTheme(theme: AppTheme) {
-        prefs.edit().putString(KEY_APP_THEME, theme.name).apply()
-    }
-    
-    fun getFloatingButtonEnabled(): Boolean = prefs.getBoolean(KEY_FLOATING_BUTTON_ENABLED, false)
-    
-    fun setFloatingButtonEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_FLOATING_BUTTON_ENABLED, enabled).apply()
-    }
-    
-    fun isConfigured(): Boolean = getCurrentConfig() != null && getApiKey().isNotEmpty()
-    
-    fun clearConfiguration() {
-        prefs.edit().clear().apply()
+
+    /** What a dictation uses. */
+    fun config(model: AIModel = settings.value.model): VoiceInputConfig = settings.value.let {
+        VoiceInputConfig(
+            apiKey = getApiKey(model.provider),
+            model = model,
+            languages = it.languages,
+            vocabulary = it.vocabulary,
+            customUrl = it.customUrl,
+            customModel = it.customModel
+        )
     }
 }

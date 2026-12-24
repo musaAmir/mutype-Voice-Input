@@ -1,229 +1,158 @@
 package com.voiceinput.assistant.ui
 
+import android.Manifest
 import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.view.View
 import android.view.WindowManager
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.voiceinput.assistant.R
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.voiceinput.assistant.container
+import com.voiceinput.assistant.data.model.Fix
 import com.voiceinput.assistant.data.model.TranscriptionResult
-import com.voiceinput.assistant.viewmodels.MainViewModel
-import com.voiceinput.assistant.data.repository.ConfigurationManager
-import com.voiceinput.assistant.ui.ThemeHelper
-import dagger.hilt.android.AndroidEntryPoint
+import com.voiceinput.assistant.ui.components.copy
+import com.voiceinput.assistant.ui.overlay.OverlayViewModel
+import com.voiceinput.assistant.ui.overlay.VoiceOverlay
+import com.voiceinput.assistant.ui.theme.MutypeTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 
-@AndroidEntryPoint
-class VoiceRecognitionActivityModern : AppCompatActivity() {
-    
-    private val viewModel: MainViewModel by viewModels()
-    
-    @Inject
-    lateinit var configManager: ConfigurationManager
-    
-    private lateinit var audioVisualizer: AudioVisualizerView
-    private lateinit var btnCancel: FloatingActionButton
-    private lateinit var statusText: TextView
-    
-    private var isRecording = false
-    
+/**
+ * The panel that opens when a keyboard or an app asks for voice input. It listens at once and
+ * gives the text back to whoever asked. The name is explained in the manifest.
+ */
+class VoiceRecognitionActivityModern : ComponentActivity() {
+
+    private val viewModel: OverlayViewModel by viewModels {
+        viewModelFactory { initializer { OverlayViewModel(container.dictations) } }
+    }
+
+    /** Saved, or the panel would be empty after a rotation. */
+    private var microphoneRefused by mutableStateOf(false)
+
+    private val askForMicrophone =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) viewModel.start() else microphoneRefused = true
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Apply theme (simplified for modern UI - always black background)
-        // ThemeHelper.applyTheme(this, configManager.getSelectedTheme())
-        
-        // Make activity overlay with proper background dimming
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_DIM_BEHIND,
-            WindowManager.LayoutParams.FLAG_DIM_BEHIND
-        )
-        window.attributes.dimAmount = 0.7f // Darken background
-        
-        setContentView(R.layout.activity_voice_recognition_modern)
-        
-        initializeViews()
-        setupClickListeners()
-        observeViewModel()
-        
-        // Auto-start recording if configured (with small delay to ensure UI is ready)
-        if (viewModel.isConfigured()) {
-            // CRITICAL FIX: Start with completely fresh state to prevent double-tap issues
-            viewModel.startFreshRecordingSession()
-            // Add small delay to ensure views are initialized
-            audioVisualizer.postDelayed({
-                startRecording()
-            }, 100) // 100ms delay
-        } else {
-            showError("Please configure your AI model in Settings first")
-        }
-    }
-    
-    private fun initializeViews() {
-        audioVisualizer = findViewById(R.id.audioVisualizer)
-        btnCancel = findViewById(R.id.btnCancel)
-        statusText = findViewById(R.id.statusText)
-    }
-    
-    private fun setupClickListeners() {
-        btnCancel.setOnClickListener {
-            cancelRecording()
-        }
-        
-        // Tap animation or anywhere on overlay to stop recording
-        audioVisualizer.setOnClickListener {
-            if (isRecording) {
-                stopRecording()
-            }
-        }
-        
-        // Also allow tapping the main overlay to stop recording
-        findViewById<View>(android.R.id.content).setOnClickListener {
-            if (isRecording) {
-                stopRecording()
-            }
-        }
-    }
-    
-    private fun startRecording() {
-        if (isRecording) return
-        
-        isRecording = true
-        // SAFETY FIX: Ensure ViewModel state is clean before starting new recording
-        // This provides extra protection against state sync issues
-        if (viewModel.isRecording.value) {
-            viewModel.startFreshRecordingSession()
-        }
-        viewModel.startRecording()
-        
-        // Start audio visualizer animation
-        audioVisualizer.startAnimation()
-        
-        // Hide status text for clean look
-        statusText.visibility = View.GONE
-        
-        // Add subtle haptic feedback
-        audioVisualizer.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-    }
-    
-    private fun stopRecording() {
-        if (!isRecording) return
-        
-        isRecording = false
-        viewModel.stopRecording()
-        
-        // Stop audio visualizer animation
-        audioVisualizer.stopAnimation()
-        
-        // Show processing status
-        statusText.text = "Processing..."
-        statusText.visibility = View.VISIBLE
-    }
-    
-    private fun cancelRecording() {
-        if (isRecording) {
-            viewModel.stopRecording()
-            audioVisualizer.stopAnimation()
-        }
-        
-        // ADDITIONAL FIX: Reset state immediately when canceling
-        viewModel.startFreshRecordingSession()
-        
-        // Close activity without result
-        setResult(Activity.RESULT_CANCELED)
-        finish()
-        
-        // Add exit animation
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-    }
-    
-    private fun showError(message: String) {
-        statusText.text = message
-        statusText.visibility = View.VISIBLE
-        
-        // Auto-close after showing error
-        statusText.postDelayed({
-            finish()
-        }, 2000)
-    }
-    
-    private fun observeViewModel() {
-        lifecycleScope.launch {
-            viewModel.isRecording.collect { recording ->
-                // Only update UI state, don't override our local isRecording flag
-                if (!recording && isRecording) {
-                    // Recording stopped by viewModel
-                    isRecording = false
-                    audioVisualizer.stopAnimation()
-                }
+        microphoneRefused = savedInstanceState?.getBoolean(REFUSED) ?: false
+        enableEdgeToEdge()
+        // Nobody touches the screen while talking, so keep it from turning off.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        setContent {
+            val settings by container.configuration.settings.collectAsStateWithLifecycle()
+            val session by viewModel.session.collectAsStateWithLifecycle()
+            MutypeTheme(settings) {
+                VoiceOverlay(
+                    session = session,
+                    microphoneRefused = microphoneRefused,
+                    settings = settings,
+                    onLanguages = {
+                        container.configuration.setLanguages(it)
+                        session?.setLanguages(it)
+                    },
+                    onDone = viewModel::stop,
+                    onRetry = viewModel::retry,
+                    onRestart = viewModel::start,
+                    onFix = ::fix,
+                    onCancel = ::cancel
+                )
             }
         }
 
+        // Not tied to the screen being visible: the text is delivered even if the user looks away.
+        @OptIn(ExperimentalCoroutinesApi::class)
         lifecycleScope.launch {
-            viewModel.transcriptionState.collect { result ->
-                when (result) {
-                    is TranscriptionResult.Success -> {
-                        isRecording = false
-                        audioVisualizer.stopAnimation()
-                        
-                        if (result.text.isNotEmpty()) {
-                            // Return result in proper voice input format
-                            val resultIntent = Intent().apply {
-                                putStringArrayListExtra(
-                                    RecognizerIntent.EXTRA_RESULTS,
-                                    arrayListOf(result.text)
-                                )
-                                putExtra("transcribed_text", result.text)
-                            }
-                            setResult(Activity.RESULT_OK, resultIntent)
-                            
-                            // Close immediately - no delay needed
-                            finish()
-                            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-                        } else {
-                            showError("No speech detected")
-                        }
-                    }
-                    is TranscriptionResult.Error -> {
-                        isRecording = false
-                        audioVisualizer.stopAnimation()
-                        showError("Error: ${result.message}")
-                    }
-                    is TranscriptionResult.Processing -> {
-                        statusText.text = "Processing..."
-                        statusText.visibility = View.VISIBLE
-                    }
-                    null -> {
-                        // Initial state or cleared state - do nothing
-                    }
-                }
+            viewModel.session.filterNotNull().flatMapLatest { it.state }.collect { result ->
+                if (result is TranscriptionResult.Success && result.text.isNotEmpty()) deliver(result.text)
+            }
+        }
+
+        // After a rotation the dictation is still going, so leave it alone.
+        if (viewModel.session.value == null) {
+            when {
+                // Without a key it says so, which is better than first asking for the microphone.
+                hasMicrophone() || !container.configuration.settings.value.isReady -> viewModel.start()
+                // After a rotation the question is already on the screen.
+                savedInstanceState == null -> askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
     }
-    
-    override fun onBackPressed() {
-        cancelRecording()
-        super.onBackPressed()
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(REFUSED, microphoneRefused)
     }
-    
-    override fun onDestroy() {
-        super.onDestroy()
-        if (::audioVisualizer.isInitialized) {
-            audioVisualizer.stopAnimation()
+
+    /** The floating button was tapped while the panel is open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        when (viewModel.state) {
+            is TranscriptionResult.Recording -> viewModel.stop()
+            is TranscriptionResult.Error, is TranscriptionResult.Success -> viewModel.start()
+            else -> Unit
         }
-        
-        // CRITICAL FIX: Reset ViewModel state when activity is destroyed
-        // This ensures the next voice recognition session starts with clean state
-        viewModel.startFreshRecordingSession()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Never keep listening after the user has gone somewhere else. What was said is still transcribed.
+        if (!isChangingConfigurations) viewModel.stop()
+    }
+
+    /** Gives the text to the app that asked for it, or puts it on the clipboard if no app did. */
+    private fun deliver(text: String) {
+        if (isFinishing) return
+        if (callingActivity != null) {
+            val result = Intent()
+                .putStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS, arrayListOf(text))
+                .putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, floatArrayOf(1f))
+                .putExtra("transcribed_text", text)
+            setResult(Activity.RESULT_OK, result)
+        } else {
+            copy(text, "Copied. Paste it where you want it.")
+        }
+        close()
+    }
+
+    private fun fix(fix: Fix) {
+        startActivity(
+            when (fix) {
+                Fix.PROVIDER_SETTINGS -> MainActivity.openProvider(this)
+                Fix.MICROPHONE_PERMISSION -> appPage()
+            }
+        )
+        cancel()
+    }
+
+    private fun cancel() {
+        setResult(Activity.RESULT_CANCELED)
+        close()
+    }
+
+    private fun close() {
+        finish()
+        @Suppress("DEPRECATION") // The replacement needs Android 14.
+        overridePendingTransition(0, android.R.anim.fade_out)
+    }
+
+    private companion object {
+        const val REFUSED = "microphone_refused"
     }
 }
