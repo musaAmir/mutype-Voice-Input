@@ -25,6 +25,7 @@ This works in 1.1. Every step of the work is checked against it.
 
 For getting text into other apps, a floating button that types through an accessibility service and
 a separate voice keyboard were both considered. The user's own flow needs neither, so neither is built.
+Version 2.1 changed that: see the end.
 
 ## Screens
 
@@ -93,3 +94,15 @@ Not possible without the user: real API keys, a real voice, and updating a signe
 
 Checked on 2026-12-24 on an Android 13 emulator with a stand-in provider and a made-up voice. Other Android
 versions, real providers and a real phone remain.
+
+## Version 2.1: a button at the keyboard
+
+The user's microphone didn't open mutype after all, and copying and pasting was too much work. They asked for a
+button that is there only while the keyboard is open, and for the text to be put in by itself.
+
+- It replaces the floating button, and the permission to show over other apps goes away.
+- An accessibility service shows it while a keyboard window is on screen, except for password fields. It can be dragged.
+- Android 13 and later: the text goes in through the service's own input connection. Older: it is pasted, which leaves it
+  on the clipboard. If the field is gone, the text is copied and a message says so.
+- A keyboard of our own was turned down: the user would lose the one they have.
+- New icon: the Greek letter mu holding a microphone.

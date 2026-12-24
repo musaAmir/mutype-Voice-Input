@@ -25,6 +25,7 @@ data class Settings(
     val customModel: String,
     val theme: AppTheme,
     val phoneColors: Boolean,
+    /** Whether the floating button of version 2.0 and older was on. The button at the keyboard took its place. */
     val floatingButton: Boolean,
     val keepHistory: Boolean,
     val guideDone: Boolean,
@@ -119,7 +120,7 @@ class ConfigurationManager(
     fun setCustomServer(url: String, model: String) = save(CUSTOM_URL to url.trim(), CUSTOM_MODEL to model.trim())
     fun setTheme(theme: AppTheme) = save(THEME to theme.name)
     fun setPhoneColors(on: Boolean) = save(PHONE_COLORS to on)
-    fun setFloatingButton(on: Boolean) = save(FLOATING_BUTTON to on)
+    fun forgetFloatingButton() = save(FLOATING_BUTTON to null)
     fun setKeepHistory(on: Boolean) = save(KEEP_HISTORY to on)
     fun setGuideDone() = save(GUIDE_DONE to true)
 

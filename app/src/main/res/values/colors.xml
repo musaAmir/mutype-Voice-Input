@@ -1,5 +1,5 @@
 <resources>
-    <color name="launcher_background">#0B1512</color>
+    <color name="launcher_background">#9CF0C8</color>
     <!-- Shown for a moment before the first screen is drawn. The same as in ui/theme/Theme.kt. -->
     <color name="window_background">#F4F7F5</color>
 </resources>

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.voiceinput.assistant.R
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -34,19 +35,13 @@ private fun DrawScope.bar(x: Float, width: Float, height: Float, color: Color) {
     drawRoundRect(color, Offset(x - width / 2, (size.height - tall) / 2), Size(width, tall), CornerRadius(width / 2))
 }
 
-/** The four bars of the app icon. */
+/** The app icon in one color. */
 @Composable
-fun Mark(size: Dp, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    Canvas(modifier.size(size).clearAndSetSemantics {}) {
-        val width = this.size.width * 0.16f
-        listOf(0.45f, 0.65f, 0.9f, 0.6f).forEachIndexed { i, height ->
-            bar(this.size.width * (0.125f + 0.25f * i), width, this.size.height * height, color)
-        }
-    }
-}
+fun Mark(size: Dp, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) =
+    AppIcon(R.drawable.ic_mark, null, modifier.size(size), color)
 
 /**
- * The bars of the icon, made by the voice. New ones come in from the right and wander off to the left.
+ * Bars made by the voice. New ones come in from the right and wander off to the left.
  * While [waiting], calm and even ones take their place.
  */
 @Composable

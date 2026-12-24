@@ -30,7 +30,7 @@ import com.voiceinput.assistant.data.model.Vocabulary
 import com.voiceinput.assistant.data.repository.AppTheme
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.Settings
-import com.voiceinput.assistant.services.FloatingButton
+import com.voiceinput.assistant.services.KeyboardButton
 import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.components.LanguageList
 import com.voiceinput.assistant.ui.components.LinkRow
@@ -41,20 +41,15 @@ import com.voiceinput.assistant.ui.components.Screen
 import com.voiceinput.assistant.ui.components.ScrollingScreen
 import com.voiceinput.assistant.ui.components.SwitchRow
 import com.voiceinput.assistant.ui.components.describeModel
-import com.voiceinput.assistant.ui.components.open
 import com.voiceinput.assistant.ui.components.openWeb
 
 @Composable
 fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (String) -> Unit, onBack: () -> Unit) =
     ScrollingScreen("Settings", onBack) {
         val context = LocalContext.current
-        var canShowButton by remember { mutableStateOf(FloatingButton.canShow(context)) }
-        // Set while the user is in Android's settings to allow the button.
-        var waitingForPermission by rememberSaveable { mutableStateOf(false) }
+        var keyboardButton by remember { mutableStateOf(KeyboardButton.isOn(context)) }
         LifecycleResumeEffect(Unit) {
-            canShowButton = FloatingButton.canShow(context)
-            if (waitingForPermission && canShowButton) FloatingButton.setEnabled(context, config, true)
-            waitingForPermission = false
+            keyboardButton = KeyboardButton.isOn(context)
             onPauseOrDispose {}
         }
 
@@ -70,16 +65,8 @@ fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (St
         ) { onOpen(Routes.VOCABULARY) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         LinkRow("Appearance", settings.theme.displayName) { onOpen(Routes.APPEARANCE) }
-        SwitchRow(
-            "Floating button", "Dictate from any app. The text is copied.",
-            settings.floatingButton && canShowButton
-        ) { on ->
-            if (on && !canShowButton) {
-                waitingForPermission = true
-                context.open(FloatingButton.permissionScreen(context))
-            } else {
-                FloatingButton.setEnabled(context, config, on)
-            }
+        LinkRow("Button at the keyboard", if (keyboardButton) "On" else "Off. It works with every keyboard.") {
+            onOpen(Routes.KEYBOARD_BUTTON)
         }
         SwitchRow(
             "Save history",
@@ -148,6 +135,7 @@ fun AboutScreen(onBack: () -> Unit) = ScrollingScreen("About and privacy", onBac
     Text("mutype ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineSmall)
     Note("mutype has no server, no account and no tracking.")
     Note("The microphone is on only while the panel says Listening. The recording is kept in memory, sent to the provider you chose, and then forgotten. The provider's own terms say what happens to it there.")
+    Note("The button at the keyboard is off until you turn it on. What it sees on the screen is never saved or sent.")
     Note("Your keys are encrypted on this phone. Keys and history are left out of backups.")
     LinkRow("Source code", "github.com/musaAmir/mutype-Voice-Input") {
         context.openWeb("https://github.com/musaAmir/mutype-Voice-Input")

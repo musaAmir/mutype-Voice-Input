@@ -1,4 +1,5 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape android:shape="oval"><solid android:color="@color/launcher_background" /><size android:width="48dp" android:height="48dp" /></shape></item>
-    <item android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- As large as on newer phones, which cut off the edges. -->
+    <item android:bottom="-12dp" android:drawable="@drawable/ic_launcher_foreground" android:left="-12dp" android:right="-12dp" android:top="-12dp" />
 </layer-list>

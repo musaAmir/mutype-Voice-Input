@@ -38,6 +38,7 @@ import com.voiceinput.assistant.R
 import com.voiceinput.assistant.data.history.HistoryEntry
 import com.voiceinput.assistant.data.model.Languages
 import com.voiceinput.assistant.data.repository.Settings
+import com.voiceinput.assistant.services.KeyboardButton
 import com.voiceinput.assistant.ui.components.describeModel
 import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.VoiceApp
@@ -57,10 +58,12 @@ fun HomeScreen(settings: Settings, history: List<HistoryEntry>, onOpen: (String)
     val context = LocalContext.current
     var voiceApp by remember { mutableStateOf(VoiceApp.current(context)) }
     var microphone by remember { mutableStateOf(context.hasMicrophone()) }
-    // Both can change in Android's settings while the app is open.
+    var keyboardButton by remember { mutableStateOf(KeyboardButton.isOn(context)) }
+    // All of them can change in Android's settings while the app is open.
     LifecycleResumeEffect(Unit) {
         voiceApp = VoiceApp.current(context)
         microphone = context.hasMicrophone()
+        keyboardButton = KeyboardButton.isOn(context)
         onPauseOrDispose {}
     }
 
@@ -83,8 +86,11 @@ fun HomeScreen(settings: Settings, history: List<HistoryEntry>, onOpen: (String)
                     IconAction(R.drawable.ic_settings, "Settings") { onOpen(Routes.SETTINGS) }
                 }
 
-                if (!settings.isReady || !microphone || voiceApp !is VoiceApp.Mutype) {
-                    MissingSteps(settings, microphone, voiceApp, onOpen)
+                // One way in is enough: the microphone on the keyboard, or the button next to it.
+                val wayIn = voiceApp is VoiceApp.Mutype || keyboardButton
+                val hadFloatingButton = settings.floatingButton && !keyboardButton
+                if (!settings.isReady || !microphone || !wayIn || hadFloatingButton) {
+                    MissingSteps(settings, microphone, voiceApp.takeUnless { wayIn }, hadFloatingButton, onOpen)
                 }
 
                 DictateButton(enabled = settings.isReady) {
@@ -96,6 +102,9 @@ fun HomeScreen(settings: Settings, history: List<HistoryEntry>, onOpen: (String)
                     LinkRow("Provider", settings.describeModel()) {
                         onOpen(Routes.PROVIDER)
                     }
+                    LinkRow("Button at the keyboard", if (keyboardButton) "On" else "Off. It works with every keyboard.") {
+                        onOpen(Routes.KEYBOARD_BUTTON)
+                    }
                 }
 
                 Recent(settings, history, onOpen)
@@ -106,7 +115,9 @@ fun HomeScreen(settings: Settings, history: List<HistoryEntry>, onOpen: (String)
 
 /** What still has to be done before the microphone on the keyboard gives text. */
 @Composable
-private fun MissingSteps(settings: Settings, microphone: Boolean, voiceApp: VoiceApp, onOpen: (String) -> Unit) {
+private fun MissingSteps(
+    settings: Settings, microphone: Boolean, voiceApp: VoiceApp?, hadFloatingButton: Boolean, onOpen: (String) -> Unit
+) {
     val context = LocalContext.current
     val askForMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Android stops asking after two refusals. Its settings are the only way left then.
@@ -132,7 +143,7 @@ private fun MissingSteps(settings: Settings, microphone: Boolean, voiceApp: Voic
                 }
             }
             when (voiceApp) {
-                VoiceApp.Mutype -> Unit
+                null, VoiceApp.Mutype -> Unit
                 VoiceApp.NotChosen -> Missing(
                     "Choose mutype for voice input", "Pick mutype in Android's list, then Always."
                 ) { context.open(VoiceApp.question()) }
@@ -140,6 +151,12 @@ private fun MissingSteps(settings: Settings, microphone: Boolean, voiceApp: Voic
                     "${voiceApp.name} opens for voice input",
                     "To use mutype instead, tap here, then Open by default, then Clear default preferences."
                 ) { context.open(context.appPage(voiceApp.packageName)) }
+            }
+            if (hadFloatingButton) {
+                Missing(
+                    "Turn on the button at the keyboard",
+                    "It replaces the floating button. It shows only while you write, and puts the text in for you."
+                ) { onOpen(Routes.KEYBOARD_BUTTON) }
             }
         }
     }

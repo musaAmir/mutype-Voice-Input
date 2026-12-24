@@ -1,0 +1,15 @@
+<!--
+    flagRetrieveInteractiveWindows: to see that the keyboard is open, and where it is.
+    flagInputMethodEditor: to write in the field in use, on Android 13 and later.
+    canRetrieveWindowContent: to find that field, and to leave password fields alone.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:accessibilityEventTypes="typeWindowsChanged|typeWindowStateChanged|typeViewFocused"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagInputMethodEditor"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/keyboard_button_description"
+    android:notificationTimeout="50"
+    android:summary="@string/keyboard_button_summary"
+    tools:targetApi="33" />

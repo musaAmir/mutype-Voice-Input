@@ -26,6 +26,7 @@ import com.voiceinput.assistant.ui.history.HistoryScreen
 import com.voiceinput.assistant.ui.home.HomeScreen
 import com.voiceinput.assistant.ui.settings.AboutScreen
 import com.voiceinput.assistant.ui.settings.AppearanceScreen
+import com.voiceinput.assistant.ui.settings.KeyboardButtonScreen
 import com.voiceinput.assistant.ui.settings.LanguagesScreen
 import com.voiceinput.assistant.ui.settings.ProviderScreen
 import com.voiceinput.assistant.ui.settings.SettingsScreen
@@ -40,6 +41,7 @@ object Routes {
     const val PROVIDER = "provider"
     const val LANGUAGES = "languages"
     const val VOCABULARY = "vocabulary"
+    const val KEYBOARD_BUTTON = "keyboard_button"
     const val APPEARANCE = "appearance"
     const val ABOUT = "about"
 }
@@ -67,7 +69,7 @@ class MainActivity : ComponentActivity() {
 
                     NavHost(nav, startDestination = start) {
                         composable(Routes.GUIDE) {
-                            GuideScreen(container, settings) {
+                            GuideScreen(container, settings, nav::open) {
                                 config.setGuideDone()
                                 nav.navigate(Routes.HOME) { popUpTo(nav.graph.id) { inclusive = true } }
                             }
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
                         composable(Routes.PROVIDER) { ProviderScreen(container, settings, back) }
                         composable(Routes.LANGUAGES) { LanguagesScreen(config, settings, back) }
                         composable(Routes.VOCABULARY) { VocabularyScreen(config, settings, back) }
+                        composable(Routes.KEYBOARD_BUTTON) { KeyboardButtonScreen(config, back) }
                         composable(Routes.APPEARANCE) { AppearanceScreen(config, settings, back) }
                         composable(Routes.ABOUT) { AboutScreen(back) }
                     }

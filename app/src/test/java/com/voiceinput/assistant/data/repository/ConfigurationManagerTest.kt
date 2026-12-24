@@ -127,7 +127,6 @@ class ConfigurationManagerTest {
             setCustomServer(" http://192.168.1.5:8000 ", "whisper")
             setTheme(AppTheme.BLACK)
             setPhoneColors(false)
-            setFloatingButton(true)
             setKeepHistory(false)
         }
 
@@ -136,7 +135,7 @@ class ConfigurationManagerTest {
         assertEquals(
             Settings(
                 AIModel.CUSTOM, listOf("en", "sv"), listOf("Amir", "mutype"), "http://192.168.1.5:8000", "whisper",
-                AppTheme.BLACK, phoneColors = false, floatingButton = true, keepHistory = false, guideDone = false,
+                AppTheme.BLACK, phoneColors = false, floatingButton = false, keepHistory = false, guideDone = false,
                 withKey = emptySet()
             ),
             manager.settings.value
@@ -181,5 +180,14 @@ class ConfigurationManagerTest {
         assertNotEquals(sealed, box.seal("sk-å"))
         assertNull(box.open(sealed.dropLast(1) + if (sealed.last() == '0') '1' else '0'))
         assertNull(box.open("nonsense"))
+    }
+
+    @Test
+    fun `the old floating button is remembered until its replacement has been shown`() {
+        prefs.put("floating_button_enabled" to true)
+        val manager = manager()
+        assertTrue(manager.settings.value.floatingButton)
+        manager.forgetFloatingButton()
+        assertFalse(manager().settings.value.floatingButton)
     }
 }

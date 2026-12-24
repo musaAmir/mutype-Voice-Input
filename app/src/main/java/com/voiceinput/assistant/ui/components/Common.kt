@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -139,11 +141,30 @@ fun Note(text: String, modifier: Modifier = Modifier) = Text(
     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
+/** One step of several that have to be done in order. */
+@Composable
+fun Ordered(number: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Text("$number", Modifier.widthIn(min = 16.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    Text(text, Modifier.weight(1f))
+}
+
+/** Something that is set up and works. */
+@Composable
+fun Done(text: String) = Surface(
+    Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+    color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
 /** Android 13 and later show by themselves that something was copied. */
-fun Context.copy(text: String, message: String = "Copied") {
+fun Context.copy(text: String, message: String? = "Copied") {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("mutype", text))
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toast(message)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && message != null) toast(message)
 }
 
 fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
