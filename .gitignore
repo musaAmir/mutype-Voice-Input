@@ -32,3 +32,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# macOS and editor files
+.DS_Store
+.history/
+.vscode/
+.kotlin/
