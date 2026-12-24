@@ -98,9 +98,9 @@ class ConfigurationManager(
             theme = when (val saved = prefs.string(THEME)) {
                 "AMOLED_BLACK" -> AppTheme.BLACK
                 "DARK_BLUE", "DARK_GRAY" -> AppTheme.DARK
-                else -> AppTheme.entries.find { it.name == saved } ?: AppTheme.SYSTEM
+                else -> AppTheme.entries.find { it.name == saved } ?: AppTheme.DARK
             },
-            phoneColors = prefs.boolean(PHONE_COLORS, true),
+            phoneColors = prefs.boolean(PHONE_COLORS, false),
             floatingButton = prefs.boolean(FLOATING_BUTTON, false),
             keepHistory = prefs.boolean(KEEP_HISTORY, true),
             // Whoever already has a key knows how the app works.

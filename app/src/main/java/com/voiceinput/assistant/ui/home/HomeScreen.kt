@@ -186,18 +186,17 @@ private fun Missing(title: String, text: String, onClick: () -> Unit) = Row(
 @Composable
 private fun DictateButton(enabled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val content = if (enabled) colors.onPrimary else colors.onSurfaceVariant
     Surface(
         onClick, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), enabled = enabled,
         shape = RoundedCornerShape(32.dp),
-        color = if (enabled) colors.primary else colors.surfaceContainerHigh,
-        contentColor = content
+        color = colors.surfaceContainerHigh,
+        contentColor = if (enabled) colors.onSurface else colors.onSurfaceVariant
     ) {
         Column(
             Modifier.heightIn(min = 168.dp).padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Mark(56.dp, color = content)
+            Mark(56.dp, color = if (enabled) colors.primary else colors.onSurfaceVariant)
             Column(Modifier.padding(top = 20.dp)) {
                 Text("Dictate", style = MaterialTheme.typography.headlineMedium)
                 Text("The text is copied when you are done.", style = MaterialTheme.typography.bodyMedium)

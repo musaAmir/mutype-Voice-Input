@@ -104,8 +104,14 @@ class ConfigurationManagerTest {
         assertEquals(AppTheme.BLACK, theme("AMOLED_BLACK"))
         assertEquals(AppTheme.DARK, theme("DARK_BLUE"))
         assertEquals(AppTheme.DARK, theme("DARK_GRAY"))
-        assertEquals(AppTheme.SYSTEM, theme(null))
         assertEquals(AppTheme.LIGHT, theme("LIGHT"))
+        assertEquals(AppTheme.SYSTEM, theme("SYSTEM"))
+    }
+
+    @Test
+    fun `the app is dark and has its own colors until something else is chosen`() {
+        assertEquals(AppTheme.DARK, manager().settings.value.theme)
+        assertFalse(manager().settings.value.phoneColors)
     }
 
     @Test
@@ -126,7 +132,7 @@ class ConfigurationManagerTest {
             setVocabulary(listOf("Amir", "mutype"))
             setCustomServer(" http://192.168.1.5:8000 ", "whisper")
             setTheme(AppTheme.BLACK)
-            setPhoneColors(false)
+            setPhoneColors(true)
             setKeepHistory(false)
         }
 
@@ -135,7 +141,7 @@ class ConfigurationManagerTest {
         assertEquals(
             Settings(
                 AIModel.CUSTOM, listOf("en", "sv"), listOf("Amir", "mutype"), "http://192.168.1.5:8000", "whisper",
-                AppTheme.BLACK, phoneColors = false, floatingButton = false, keepHistory = false, guideDone = false,
+                AppTheme.BLACK, phoneColors = true, floatingButton = false, keepHistory = false, guideDone = false,
                 withKey = emptySet()
             ),
             manager.settings.value

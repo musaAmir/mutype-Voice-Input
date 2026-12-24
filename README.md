@@ -19,7 +19,7 @@ Talk instead of typing on Android. Tap the microphone in your keyboard or app, s
 - **Vocabulary.** Names and words that are often misspelled are sent along as a hint.
 - **History.** Search, copy and share earlier texts. Only text, only on the phone, and you can turn it off.
 - **A voice keyboard.** For keyboards that don't open other voice apps. Switch to it and speak. It writes the text where the cursor is, and your own keyboard comes back.
-- **Light, dark or black**, in the phone's own colors on Android 12 and later.
+- **Dark from the start.** Light, black, or the same as the phone if you prefer, and the phone's own colors on Android 12 and later.
 
 ## Get started
 

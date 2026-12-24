@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -202,15 +203,14 @@ private fun Demo() {
         Modifier.padding(horizontal = 24.dp).fillMaxWidth()
             .clearAndSetSemantics {},
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 6.dp),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Box(Modifier.heightIn(min = 116.dp).padding(20.dp), contentAlignment = Alignment.CenterStart) {
             if (written == 0) {
-                VoiceBars({ level }, waiting = false, height = 64.dp, color = MaterialTheme.colorScheme.onPrimary)
+                VoiceBars({ level }, waiting = false, height = 64.dp)
             } else {
                 // The part that isn't written yet takes its place too, so nothing jumps.
-                Text(SPOKEN, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                Text(SPOKEN, color = Color.Transparent, style = MaterialTheme.typography.titleLarge)
                 Text(SPOKEN.take(written), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge)
             }
         }
