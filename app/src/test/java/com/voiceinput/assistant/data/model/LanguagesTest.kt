@@ -51,4 +51,12 @@ class LanguagesTest {
         assertEquals("Swedish", Languages.short(listOf("sv")))
         assertEquals("EN + SV", Languages.short(listOf("en", "sv")))
     }
+
+    @Test
+    fun `the list starts with the languages that are likely to be chosen`() {
+        val codes = Languages.likelyFirst(chosen = listOf("sv"), phone = listOf("nb", "xx")).map { it.code }
+
+        assertEquals(listOf("no", "sv", "ar", "zh"), codes.take(4))
+        assertEquals(Languages.all.size, codes.distinct().size)
+    }
 }

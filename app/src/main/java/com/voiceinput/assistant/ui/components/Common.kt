@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +47,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.voiceinput.assistant.R
+import com.voiceinput.assistant.data.model.Provider
+import com.voiceinput.assistant.data.repository.Settings
 
 @Composable
 fun AppIcon(@DrawableRes icon: Int, description: String?, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
@@ -80,7 +84,8 @@ fun Screen(
 fun ScrollingScreen(title: String, onBack: () -> Unit, content: @Composable () -> Unit) =
     Screen(title, onBack) { padding ->
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 32.dp).fillMaxWidth(),
+            // The keyboard makes the scrolling area smaller, so that the field in use is moved into view.
+            Modifier.imePadding().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 32.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) { content() }
@@ -134,9 +139,11 @@ fun Note(text: String, modifier: Modifier = Modifier) = Text(
     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
-fun Context.copy(text: String) {
+/** Android 13 and later show by themselves that something was copied. */
+fun Context.copy(text: String, message: String = "Copied") {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("mutype", text))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toast(message)
 }
 
 fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -155,4 +162,9 @@ fun Context.open(intent: Intent) {
     } catch (e: ActivityNotFoundException) {
         toast("This phone has no app for that.")
     }
+}
+
+fun Settings.describeModel(): String {
+    val name = if (model.provider == Provider.CUSTOM) customModel else model.displayName
+    return listOf(model.provider.displayName, name).filter { it.isNotBlank() }.joinToString(", ")
 }

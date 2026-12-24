@@ -4,7 +4,6 @@ import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +40,7 @@ import com.voiceinput.assistant.ui.components.RadioRow
 import com.voiceinput.assistant.ui.components.Screen
 import com.voiceinput.assistant.ui.components.ScrollingScreen
 import com.voiceinput.assistant.ui.components.SwitchRow
+import com.voiceinput.assistant.ui.components.describeModel
 import com.voiceinput.assistant.ui.components.open
 import com.voiceinput.assistant.ui.components.openWeb
 
@@ -58,7 +58,7 @@ fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (St
             onPauseOrDispose {}
         }
 
-        LinkRow("Provider", "${settings.model.provider.displayName}, ${settings.model.displayName}") { onOpen(Routes.PROVIDER) }
+        LinkRow("Provider", settings.describeModel()) { onOpen(Routes.PROVIDER) }
         LinkRow("Languages", Languages.describe(settings.languages)) { onOpen(Routes.LANGUAGES) }
         LinkRow(
             "Vocabulary",
@@ -95,10 +95,8 @@ fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (St
 @Composable
 fun ProviderScreen(container: AppContainer, settings: Settings, onBack: () -> Unit) =
     ScrollingScreen("Provider", onBack) {
-        Column(Modifier.imePadding()) {
-            Note("Your voice goes straight from this phone to the provider you choose, with your own key.")
-            ProviderPicker(container, settings)
-        }
+        Note("Your voice goes straight from this phone to the provider you choose, with your own key.")
+        ProviderPicker(container, settings)
     }
 
 @Composable
@@ -112,7 +110,7 @@ fun VocabularyScreen(config: ConfigurationManager, settings: Settings, onBack: (
     ScrollingScreen("Vocabulary", onBack) {
         // What is typed is kept as it is, while what is saved is tidied up.
         var text by rememberSaveable { mutableStateOf(Vocabulary.format(settings.vocabulary)) }
-        Column(Modifier.imePadding()) {
+        Column {
             Note("Names and words that are often misspelled, one on each line. They are sent along with every dictation.")
             OutlinedTextField(
                 text, { text = it; config.setVocabulary(Vocabulary.parse(it)) },

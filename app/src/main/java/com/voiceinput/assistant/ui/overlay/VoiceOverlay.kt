@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -151,6 +153,8 @@ private fun ColumnScope.Listening(
     onCancel: () -> Unit
 ) {
     val seconds by session.seconds.collectAsStateWithLifecycle()
+    // The language doesn't fit between the buttons then.
+    val largeText = LocalDensity.current.fontScale > 1.3f
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -172,6 +176,7 @@ private fun ColumnScope.Listening(
             }
         }
         VoiceBars({ session.level.value }, waiting)
+        if (largeText && !waiting) LanguageChip(settings, onLanguage)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -179,19 +184,21 @@ private fun ColumnScope.Listening(
         ) {
             FilledTonalButton(onCancel, Modifier.heightIn(min = 52.dp)) { Text("Cancel") }
             if (!waiting) {
-                AssistChip(
-                    onLanguage,
-                    label = { Text(Languages.short(settings.languages), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp),
-                    trailingIcon = { AppIcon(R.drawable.ic_expand, "Change language") }
-                )
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    Button(onDone, Modifier.heightIn(min = 52.dp)) { Text("Done") }
-                }
+                Box(Modifier.weight(1f)) { if (!largeText) LanguageChip(settings, onLanguage) }
+                Button(onDone, Modifier.heightIn(min = 52.dp).widthIn(min = 112.dp)) { Text("Done") }
             }
         }
     }
 }
+
+@Composable
+private fun LanguageChip(settings: Settings, onClick: () -> Unit) = AssistChip(
+    onClick,
+    label = { Text(Languages.short(settings.languages), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    modifier = Modifier.heightIn(min = 52.dp),
+    trailingIcon = { AppIcon(R.drawable.ic_expand, "Change language") },
+    shape = CircleShape
+)
 
 @Composable
 private fun LanguageChoice(settings: Settings, onChange: (List<String>) -> Unit, onClose: () -> Unit) {

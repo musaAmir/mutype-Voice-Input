@@ -231,7 +231,7 @@ private fun ColumnScope.AllowMicrophone(settings: Settings, allowed: Boolean, on
     Title("Allow the microphone", "It is on only while mutype says Listening, and never in the background.")
     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Fact(R.drawable.ic_mic, "Kept in memory", "The recording is never saved on your phone.")
-        Fact(R.drawable.ic_share, "Sent to one place", "Only ${settings.model.provider.displayName.replaceFirst("Your", "your")} gets it, to turn it into text.")
+        Fact(R.drawable.ic_share, "Sent to one place", "Only ${settings.model.provider.nameInside} gets it, to turn it into text.")
         if (allowed) {
             Done("The microphone is allowed")
         } else {

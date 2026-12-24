@@ -42,7 +42,6 @@ import com.voiceinput.assistant.ui.components.Note
 import com.voiceinput.assistant.ui.components.Screen
 import com.voiceinput.assistant.ui.components.copy
 import com.voiceinput.assistant.ui.components.share
-import com.voiceinput.assistant.ui.components.toast
 import kotlinx.coroutines.launch
 
 @Composable
@@ -119,17 +118,16 @@ fun HistoryRow(
     onDelete: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val copy = {
-        context.copy(entry.text)
-        context.toast("Copied")
-    }
+    val copy = { context.copy(entry.text) }
     Column(
         modifier.clickable(onClickLabel = "Copy", onClick = copy).fillMaxWidth()
             .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
     ) {
         Text(entry.text, Modifier.padding(end = 12.dp), maxLines = maxLines, overflow = overflow)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-            val time = DateUtils.getRelativeTimeSpanString(entry.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+            val now = System.currentTimeMillis()
+            val time = if (now - entry.time < DateUtils.MINUTE_IN_MILLIS) "Just now"
+            else DateUtils.getRelativeTimeSpanString(entry.time, now, DateUtils.MINUTE_IN_MILLIS)
             Text(
                 "$time, ${entry.provider}", Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -76,6 +76,9 @@ enum class Provider(
         "", "Only if your server needs one"
     );
 
+    /** The name when it isn't the first word. */
+    val nameInside: String get() = if (this == CUSTOM) "your own server" else displayName
+
     val models: List<AIModel> get() = AIModel.entries.filter { it.provider == this }
 }
 

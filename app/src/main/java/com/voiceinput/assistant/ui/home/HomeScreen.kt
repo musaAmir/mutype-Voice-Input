@@ -38,6 +38,7 @@ import com.voiceinput.assistant.R
 import com.voiceinput.assistant.data.history.HistoryEntry
 import com.voiceinput.assistant.data.model.Languages
 import com.voiceinput.assistant.data.repository.Settings
+import com.voiceinput.assistant.ui.components.describeModel
 import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.VoiceApp
 import com.voiceinput.assistant.ui.VoiceRecognitionActivityModern
@@ -92,7 +93,7 @@ fun HomeScreen(settings: Settings, history: List<HistoryEntry>, onOpen: (String)
 
                 Column {
                     LinkRow("Languages", Languages.describe(settings.languages)) { onOpen(Routes.LANGUAGES) }
-                    LinkRow("Provider", "${settings.model.provider.displayName}, ${settings.model.displayName}") {
+                    LinkRow("Provider", settings.describeModel()) {
                         onOpen(Routes.PROVIDER)
                     }
                 }

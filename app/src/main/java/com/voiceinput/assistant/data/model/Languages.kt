@@ -68,6 +68,12 @@ object Languages {
         else -> codes.joinToString(" + ") { it.uppercase() }
     }
 
+    /** Every language, starting with the [chosen] ones and those the phone is set to. */
+    fun likelyFirst(chosen: List<String>, phone: List<String>): List<Language> {
+        val likely = chosen + phone.map { if (it == "nb" || it == "nn") "no" else it }
+        return all.sortedByDescending { it.code in likely }
+    }
+
     /**
      * The chosen languages that [provider] can be told about. Empty if it lacks one of them:
      * naming only the others would push it away from the one that is missing.

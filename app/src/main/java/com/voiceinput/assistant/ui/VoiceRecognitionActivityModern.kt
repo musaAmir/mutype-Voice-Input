@@ -22,7 +22,6 @@ import com.voiceinput.assistant.container
 import com.voiceinput.assistant.data.model.Fix
 import com.voiceinput.assistant.data.model.TranscriptionResult
 import com.voiceinput.assistant.ui.components.copy
-import com.voiceinput.assistant.ui.components.toast
 import com.voiceinput.assistant.ui.overlay.OverlayViewModel
 import com.voiceinput.assistant.ui.overlay.VoiceOverlay
 import com.voiceinput.assistant.ui.theme.MutypeTheme
@@ -120,8 +119,7 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
                 .putExtra("transcribed_text", text)
             setResult(Activity.RESULT_OK, result)
         } else {
-            copy(text)
-            toast("Copied. Paste it where you want it.")
+            copy(text, "Copied. Paste it where you want it.")
         }
         close()
     }
