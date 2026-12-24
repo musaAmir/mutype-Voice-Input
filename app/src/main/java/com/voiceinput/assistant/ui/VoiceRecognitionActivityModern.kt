@@ -40,6 +40,7 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         viewModelFactory { initializer { OverlayViewModel(container.dictations) } }
     }
 
+    /** Saved, or the panel would be empty after a rotation. */
     private var microphoneRefused by mutableStateOf(false)
 
     private val askForMicrophone =
@@ -49,6 +50,7 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        microphoneRefused = savedInstanceState?.getBoolean(REFUSED) ?: false
         enableEdgeToEdge()
         // Nobody touches the screen while talking, so keep it from turning off.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -91,6 +93,11 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
                 savedInstanceState == null -> askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(REFUSED, microphoneRefused)
     }
 
     /** The floating button was tapped while the panel is open. */
@@ -143,5 +150,9 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         finish()
         @Suppress("DEPRECATION") // The replacement needs Android 14.
         overridePendingTransition(0, android.R.anim.fade_out)
+    }
+
+    private companion object {
+        const val REFUSED = "microphone_refused"
     }
 }

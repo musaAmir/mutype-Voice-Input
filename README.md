@@ -32,7 +32,7 @@ A guide takes you through the rest the first time you open mutype:
 
 Then tap the microphone in your keyboard, speak, and tap **Done**. Tapping outside the panel also means done. **Cancel** or Back throws the recording away without sending it.
 
-**Does your keyboard open mutype?** The keyboard has to let another app listen. SwiftKey does. Gboard and Samsung Keyboard use their own voice typing, so use the floating button with them.
+**Does your keyboard open mutype?** The keyboard has to let another app listen. Some do, such as SwiftKey. Others, such as Gboard, use their own voice typing. Use the floating button with those.
 
 ## Providers
 
@@ -63,7 +63,7 @@ Your own server needs an `https` address, unless it is on your own network, such
 
 ## Updating from 1.1
 
-Your key, model, language and theme are kept if you install over the old app. Android may ask once more which app to use for voice input: pick mutype and **Always**. OpenAI's older models [stop working on February 26, 2027](https://developers.openai.com/api/docs/deprecations), so they are replaced by GPT-Transcribe.
+Your key, model, language and theme are kept if you install over the old app. Android only allows that if both are signed with the same key. Otherwise you have to uninstall the old one first, and its settings are lost. Android may ask once more which app to use for voice input: pick mutype and **Always**. OpenAI's older models [stop working on February 26, 2027](https://developers.openai.com/api/docs/deprecations), so they are replaced by GPT-Transcribe.
 
 ## Build it
 

@@ -273,7 +273,7 @@ private fun ColumnScope.ChooseVoiceApp(voiceApp: VoiceApp, onAnswered: () -> Uni
             }
         }
         Text(
-            "Your keyboard has to let another app listen. SwiftKey does. Gboard and Samsung Keyboard use their own voice typing, but the floating button in Settings works with every keyboard.",
+            "Your keyboard has to let another app listen. Some do, such as SwiftKey. Others, such as Gboard, use their own voice typing, but the floating button in Settings works with every keyboard.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
