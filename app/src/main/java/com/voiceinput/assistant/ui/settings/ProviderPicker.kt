@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,7 +142,7 @@ private fun ProviderDetails(container: AppContainer, settings: Settings, provide
         Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (provider.models.size > 1) Column(Modifier.selectableGroup()) {
+        if (provider.models.size > 1) Column(Modifier.selectableGroup().padding(start = 36.dp)) {
             for (choice in provider.models) Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(settings.model == choice, role = Role.RadioButton) {
                     config.setModel(choice)
@@ -182,7 +185,7 @@ private fun ProviderDetails(container: AppContainer, settings: Settings, provide
             Text(
                 when {
                     check == Check.Running -> "Checking"
-                    typed || custom -> "Save and check"
+                    typed || custom || !hasKey || changing -> "Save and check"
                     else -> "Check that it works"
                 }
             )
@@ -196,8 +199,14 @@ private fun ProviderDetails(container: AppContainer, settings: Settings, provide
 }
 
 @Composable
-private fun Result(text: String, color: Color) =
-    Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color, style = MaterialTheme.typography.bodyMedium)
+private fun Result(text: String, color: Color) {
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(text) { place.bringIntoView() }
+    Text(
+        text, Modifier.bringIntoViewRequester(place).semantics { liveRegion = LiveRegionMode.Polite },
+        color = color, style = MaterialTheme.typography.bodyMedium
+    )
+}
 
 @Composable
 private fun Field(label: String, value: String, hint: String, type: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) =

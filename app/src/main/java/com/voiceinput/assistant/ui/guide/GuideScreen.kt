@@ -123,25 +123,21 @@ fun GuideScreen(container: AppContainer, settings: Settings, onFinish: () -> Uni
             Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (step > 0) FilledTonalButton({ step-- }, Modifier.heightIn(min = 56.dp)) { Text("Back") }
+            if (step > 0) TextButton({ step-- }, Modifier.heightIn(min = 56.dp)) { Text("Back") }
             val finished = when (step) {
                 1 -> settings.isReady
                 2 -> microphone
                 3 -> voiceApp is VoiceApp.Mutype
                 else -> true
             }
-            Button(
-                { if (step < STEPS - 1) step++ else onFinish() },
-                Modifier.weight(1f).heightIn(min = 56.dp)
-            ) {
-                Text(
-                    when {
-                        step == 0 -> "Set up mutype"
-                        step == STEPS - 1 -> "Finish"
-                        finished -> "Next"
-                        else -> "Do this later"
-                    }
-                )
+            val next: () -> Unit = { if (step < STEPS - 1) step++ else onFinish() }
+            val size = Modifier.weight(1f).heightIn(min = 56.dp)
+            when {
+                // The way past a step must not look like the way through it.
+                !finished -> FilledTonalButton(next, size) { Text("Do this later") }
+                step == 0 -> Button(next, size) { Text("Set up mutype") }
+                step == STEPS - 1 -> Button(next, size) { Text("Finish") }
+                else -> Button(next, size) { Text("Next") }
             }
         }
     }
