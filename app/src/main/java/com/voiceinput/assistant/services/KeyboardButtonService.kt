@@ -146,7 +146,7 @@ class KeyboardButtonService : AccessibilityService() {
         // The launcher cuts a sixth off each side of the icon, and so does this.
         val icon = InsetDrawable(getDrawable(R.drawable.ic_launcher_foreground), -size / 4)
         val color = ColorDrawable(getColor(R.color.launcher_background))
-        background = RippleDrawable(ColorStateList.valueOf(0x33000000), LayerDrawable(arrayOf(color, icon)), null)
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), LayerDrawable(arrayOf(color, icon)), null)
         clipToOutline = true
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)

@@ -1,4 +1,4 @@
-<img src="images/icon.png" width="96" alt="The mutype icon: the Greek letter mu holding a microphone">
+<img src="images/icon.png" width="96" alt="The mutype icon: a voice in four bars, shaped like the Greek letter mu">
 
 # mutype
 

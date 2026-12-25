@@ -26,7 +26,7 @@ import com.voiceinput.assistant.data.repository.AppColor
 import com.voiceinput.assistant.data.repository.AppTheme
 import com.voiceinput.assistant.data.repository.Settings
 
-// Gray without a tint, and one color: the mint of the app icon, or the orange of the microphone in it.
+// Gray without a tint, and one color: mint, or the orange of the app icon.
 private val Light = lightColorScheme(
     primary = Color(0xFF0B6650),
     onPrimary = Color.White,

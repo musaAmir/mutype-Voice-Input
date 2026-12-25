@@ -130,8 +130,20 @@ Android 8 and earlier, other keyboards, a real phone, a real voice, and whether 
 The user didn't like the colors and asked for a darker look, and still saw the old icon after updating.
 
 - Dark is the choice from the start, in gray without a tint and with one color for what can be tapped and for the voice.
-  That color is mint, like the icon. Orange and the colors of the wallpaper can be chosen instead. What someone has
+  That color is mint. Orange and the colors of the wallpaper can be chosen instead. What someone has
   already chosen is kept.
 - Large areas are dark gray instead of filled with color.
 - The launcher icon has a new resource name, in case the phone kept its picture of the old one. On an emulator the icon
   changed at once when 2.0 was updated to 2.2, so that the new name helps is a guess.
+
+## Version 2.4: a new icon, and a new name for the home screen
+
+The new resource name in 2.3 didn't help: the user's phone still showed the icon from the very first version, a white
+microphone on black.
+
+- The icon is a mix of the two earlier ones: the sound bars from 2.0 on a dark tile, with the first bar longer, as in the
+  Greek letter mu, and one bar in orange. The user chose it among four.
+- The home screen opens `.Mutype`, another name for `MainActivity`. Home screens usually remember icons, and icons people
+  have chosen themselves, by that name. That this is what happened on the phone is a guess. The price is that a shortcut on
+  the home screen can disappear once, with the update.
+- The names of the voice input screen and the voice keyboard are the same, so what was chosen with "Always" still holds.
