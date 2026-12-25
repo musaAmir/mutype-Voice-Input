@@ -27,6 +27,7 @@ import com.voiceinput.assistant.AppContainer
 import com.voiceinput.assistant.BuildConfig
 import com.voiceinput.assistant.data.model.Languages
 import com.voiceinput.assistant.data.model.Vocabulary
+import com.voiceinput.assistant.data.repository.AppColor
 import com.voiceinput.assistant.data.repository.AppTheme
 import com.voiceinput.assistant.data.repository.ConfigurationManager
 import com.voiceinput.assistant.data.repository.Settings
@@ -67,7 +68,7 @@ fun SettingsScreen(config: ConfigurationManager, settings: Settings, onOpen: (St
             }
         ) { onOpen(Routes.VOCABULARY) }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        LinkRow("Appearance", settings.theme.displayName) { onOpen(Routes.APPEARANCE) }
+        LinkRow("Appearance", "${settings.theme.displayName}, ${settings.color.displayName.lowercase()}") { onOpen(Routes.APPEARANCE) }
         LinkRow("Voice keyboard", if (voiceKeyboard) "On" else "Off. It works in every app.") {
             onOpen(Routes.VOICE_KEYBOARD)
         }
@@ -130,9 +131,16 @@ fun AppearanceScreen(config: ConfigurationManager, settings: Settings, onBack: (
                 ) { config.setTheme(theme) }
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            SwitchRow("Use the phone's colors", "Follows your wallpaper", settings.phoneColors, config::setPhoneColors)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Column(Modifier.selectableGroup()) {
+            for (color in AppColor.entries) {
+                if (color == AppColor.PHONE && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) continue
+                RadioRow(
+                    color.displayName,
+                    if (color == AppColor.PHONE) "Follow your wallpaper" else null,
+                    settings.color == color
+                ) { config.setColor(color) }
+            }
         }
     }
 

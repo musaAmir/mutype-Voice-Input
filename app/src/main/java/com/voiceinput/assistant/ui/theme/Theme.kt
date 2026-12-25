@@ -22,15 +22,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.voiceinput.assistant.data.repository.AppColor
 import com.voiceinput.assistant.data.repository.AppTheme
 import com.voiceinput.assistant.data.repository.Settings
 
-// Gray without a tint, and one color: the orange of the microphone in the app icon.
+// Gray without a tint, and one color: the mint of the app icon, or the orange of the microphone in it.
 private val Light = lightColorScheme(
-    primary = Color(0xFFB03A12),
+    primary = Color(0xFF0B6650),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDDD0),
-    onPrimaryContainer = Color(0xFF5A1C06),
+    primaryContainer = Color(0xFFC3E8DA),
+    onPrimaryContainer = Color(0xFF05382B),
     secondary = Color(0xFF5C5C60),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE4E4E6),
@@ -55,10 +56,10 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFFFF8359),
-    onPrimary = Color(0xFF2B0B00),
-    primaryContainer = Color(0xFF3B1D12),
-    onPrimaryContainer = Color(0xFFFFD0BF),
+    primary = Color(0xFF8FE3BE),
+    onPrimary = Color(0xFF05281C),
+    primaryContainer = Color(0xFF14322A),
+    onPrimaryContainer = Color(0xFFC4F2DD),
     secondary = Color(0xFFC6C6CB),
     onSecondary = Color(0xFF1C1C1F),
     secondaryContainer = Color(0xFF2B2B30),
@@ -80,6 +81,19 @@ private val Dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2B2B30),
     outline = Color(0xFF7C7C84),
     outlineVariant = Color(0xFF35353B)
+)
+
+private val LightOrange = Light.copy(
+    primary = Color(0xFFB03A12),
+    primaryContainer = Color(0xFFFFDDD0),
+    onPrimaryContainer = Color(0xFF5A1C06)
+)
+
+private val DarkOrange = Dark.copy(
+    primary = Color(0xFFFF8359),
+    onPrimary = Color(0xFF2B0B00),
+    primaryContainer = Color(0xFF3B1D12),
+    onPrimaryContainer = Color(0xFFFFD0BF)
 )
 
 /** Pixels that are fully black are off on an OLED screen. */
@@ -114,10 +128,11 @@ fun MutypeTheme(settings: Settings, content: @Composable () -> Unit) {
         AppTheme.DARK, AppTheme.BLACK -> true
     }
     val context = LocalContext.current
-    val phoneColors = settings.phoneColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val phoneColors = settings.color == AppColor.PHONE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val colors = when {
         phoneColors && dark -> dynamicDarkColorScheme(context)
         phoneColors -> dynamicLightColorScheme(context)
+        settings.color == AppColor.ORANGE -> if (dark) DarkOrange else LightOrange
         dark -> Dark
         else -> Light
     }

@@ -130,7 +130,8 @@ Android 8 and earlier, other keyboards, a real phone, a real voice, and whether 
 The user didn't like the colors and asked for a darker look, and still saw the old icon after updating.
 
 - Dark is the choice from the start, in gray without a tint and with one color for what can be tapped and for the voice.
-  The colors of the wallpaper are off until someone turns them on. What someone has already chosen is kept.
+  That color is mint, like the icon. Orange and the colors of the wallpaper can be chosen instead. What someone has
+  already chosen is kept.
 - Large areas are dark gray instead of filled with color.
 - The launcher icon has a new resource name, in case the phone kept its picture of the old one. On an emulator the icon
   changed at once when 2.0 was updated to 2.2, so that the new name helps is a guess.
