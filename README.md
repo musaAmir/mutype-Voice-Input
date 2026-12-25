@@ -23,7 +23,10 @@ Talk instead of typing on Android. Tap the microphone in your keyboard or app, s
 
 ## Get started
 
-There is no ready-made download yet, so [build the app](#build-it) first. It needs Android 7.0 or later.
+1. Open the [latest version](https://github.com/musaAmir/mutype-Voice-Input/releases/latest) on your phone and download the file that ends in `.apk`.
+2. Open the file. Android may ask you to allow your browser or file manager to install apps.
+
+It needs Android 7.0 or later. You can also [build it yourself](#build-it).
 
 A guide takes you through the rest the first time you open mutype:
 
