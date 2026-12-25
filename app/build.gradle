@@ -11,9 +11,21 @@ android {
         applicationId "com.voiceinput.assistant"
         minSdk 24
         targetSdk 36
-        versionCode 3
-        versionName "2.0"
+        versionCode 7
+        versionName "2.4"
         manifestPlaceholders = [appLabel: "@string/app_name"]
+        buildConfigField 'boolean', 'KEYBOARD_BUTTON', "${project.hasProperty('keyboardButton')}"
+        if (project.hasProperty('keyboardButton')) versionNameSuffix '-button'
+    }
+
+    // The button at the keyboard is only in the app when asked for. The file says why.
+    if (project.hasProperty('keyboardButton')) {
+        sourceSets {
+            [debug, release].each {
+                it.manifest.srcFile 'src/button/AndroidManifest.xml'
+                it.res.srcDir 'src/button/res'
+            }
+        }
     }
 
     buildTypes {

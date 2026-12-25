@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -58,8 +59,12 @@ import com.voiceinput.assistant.data.repository.Settings
 import com.voiceinput.assistant.ui.VoiceApp
 import com.voiceinput.assistant.ui.VoiceRecognitionActivityModern
 import com.voiceinput.assistant.ui.appPage
+import com.voiceinput.assistant.services.VoiceKeyboard
+import com.voiceinput.assistant.ui.Routes
 import com.voiceinput.assistant.ui.components.AppIcon
+import com.voiceinput.assistant.ui.components.Done
 import com.voiceinput.assistant.ui.components.IconAction
+import com.voiceinput.assistant.ui.components.Ordered
 import com.voiceinput.assistant.ui.components.StepBars
 import com.voiceinput.assistant.ui.components.VoiceBars
 import com.voiceinput.assistant.ui.components.open
@@ -71,14 +76,16 @@ private const val STEPS = 5
 
 /** Explains the app and sets it up. Everything can be skipped, and Home says what is left. */
 @Composable
-fun GuideScreen(container: AppContainer, settings: Settings, onFinish: () -> Unit) {
+fun GuideScreen(container: AppContainer, settings: Settings, onOpen: (String) -> Unit, onFinish: () -> Unit) {
     val context = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) }
     var microphone by remember { mutableStateOf(context.hasMicrophone()) }
     var voiceApp by remember { mutableStateOf(VoiceApp.current(context)) }
+    var voiceKeyboard by remember { mutableStateOf(VoiceKeyboard.isOn(context)) }
     LifecycleResumeEffect(Unit) {
         microphone = context.hasMicrophone()
         voiceApp = VoiceApp.current(context)
+        voiceKeyboard = VoiceKeyboard.isOn(context)
         onPauseOrDispose {}
     }
     BackHandler(step > 0) { step-- }
@@ -113,7 +120,7 @@ fun GuideScreen(container: AppContainer, settings: Settings, onFinish: () -> Uni
                     0 -> Welcome()
                     1 -> ChooseProvider(container, settings)
                     2 -> AllowMicrophone(settings, microphone) { microphone = it }
-                    3 -> ChooseVoiceApp(voiceApp) { voiceApp = VoiceApp.current(context) }
+                    3 -> ChooseVoiceApp(voiceApp, voiceKeyboard, { onOpen(Routes.VOICE_KEYBOARD) }) { voiceApp = VoiceApp.current(context) }
                     4 -> TryIt(settings, microphone)
                 }
             }
@@ -127,7 +134,7 @@ fun GuideScreen(container: AppContainer, settings: Settings, onFinish: () -> Uni
             val finished = when (step) {
                 1 -> settings.isReady
                 2 -> microphone
-                3 -> voiceApp is VoiceApp.Mutype
+                3 -> voiceApp is VoiceApp.Mutype || voiceKeyboard
                 else -> true
             }
             val next: () -> Unit = { if (step < STEPS - 1) step++ else onFinish() }
@@ -196,15 +203,14 @@ private fun Demo() {
         Modifier.padding(horizontal = 24.dp).fillMaxWidth()
             .clearAndSetSemantics {},
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 28.dp, bottomEnd = 6.dp),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Box(Modifier.heightIn(min = 116.dp).padding(20.dp), contentAlignment = Alignment.CenterStart) {
             if (written == 0) {
-                VoiceBars({ level }, waiting = false, height = 64.dp, color = MaterialTheme.colorScheme.onPrimary)
+                VoiceBars({ level }, waiting = false, height = 64.dp)
             } else {
                 // The part that isn't written yet takes its place too, so nothing jumps.
-                Text(SPOKEN, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                Text(SPOKEN, color = Color.Transparent, style = MaterialTheme.typography.titleLarge)
                 Text(SPOKEN.take(written), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge)
             }
         }
@@ -247,7 +253,9 @@ private fun ColumnScope.AllowMicrophone(settings: Settings, allowed: Boolean, on
 }
 
 @Composable
-private fun ColumnScope.ChooseVoiceApp(voiceApp: VoiceApp, onAnswered: () -> Unit) {
+private fun ColumnScope.ChooseVoiceApp(
+    voiceApp: VoiceApp, voiceKeyboard: Boolean, onVoiceKeyboard: () -> Unit, onAnswered: () -> Unit
+) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onAnswered() }
     Title("Make it your voice app", "Then mutype opens when you tap the microphone on your keyboard or in an app.")
@@ -272,10 +280,13 @@ private fun ColumnScope.ChooseVoiceApp(voiceApp: VoiceApp, onAnswered: () -> Uni
                 }
             }
         }
-        Text(
-            "Your keyboard has to let another app listen. Some do, such as SwiftKey. Others, such as Gboard, use their own voice typing, but the floating button in Settings works with every keyboard.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text("Does the keyboard's own voice typing open instead?", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+        Text("Gboard and some other keyboards never open another app. Use mutype's voice keyboard with them: switch to it, speak, and the text is written for you.")
+        if (voiceKeyboard) {
+            Done("The voice keyboard is on")
+        } else {
+            FilledTonalButton(onVoiceKeyboard, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Set up the voice keyboard") }
+        }
     }
 }
 
@@ -301,22 +312,5 @@ private fun ColumnScope.TryIt(settings: Settings, microphone: Boolean) {
             !settings.isReady -> Text("This needs a key first. Go back to add one, or do it later from the start page.")
             !microphone -> Text("Android will ask for the microphone the first time.")
         }
-    }
-}
-
-@Composable
-private fun Ordered(number: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-    Text("$number", Modifier.widthIn(min = 16.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-    Text(text, Modifier.weight(1f))
-}
-
-@Composable
-private fun Done(text: String) = Surface(
-    Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-) {
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(R.drawable.ic_check, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-        Text(text, style = MaterialTheme.typography.titleMedium)
     }
 }

@@ -16,6 +16,13 @@ enum class AppTheme(val displayName: String) {
     BLACK("Black")
 }
 
+enum class AppColor(val displayName: String) {
+    MINT("Mint"),
+    ORANGE("Orange"),
+    /** Made by Android 12 and later from the wallpaper. */
+    PHONE("The phone's colors")
+}
+
 /** Everything the user has chosen, except the keys themselves. */
 data class Settings(
     val model: AIModel,
@@ -24,7 +31,8 @@ data class Settings(
     val customUrl: String,
     val customModel: String,
     val theme: AppTheme,
-    val phoneColors: Boolean,
+    val color: AppColor,
+    /** Whether the floating button of version 2.0 and older was on. The button at the keyboard took its place. */
     val floatingButton: Boolean,
     val keepHistory: Boolean,
     val guideDone: Boolean,
@@ -56,9 +64,12 @@ class ConfigurationManager(
         const val VOCABULARY = "vocabulary"
         const val CUSTOM_URL = "custom_url"
         const val CUSTOM_MODEL = "custom_model"
-        const val PHONE_COLORS = "phone_colors"
+        const val COLOR = "app_color"
         const val KEEP_HISTORY = "keep_history"
         const val GUIDE_DONE = "guide_done"
+
+        /** On or off, in version 2.0 to 2.2. */
+        const val PHONE_COLORS = "phone_colors"
 
         // Version 1.1 and older kept the API key here, readable, in two places.
         const val OLD_CONFIG = "current_config"
@@ -97,9 +108,10 @@ class ConfigurationManager(
             theme = when (val saved = prefs.string(THEME)) {
                 "AMOLED_BLACK" -> AppTheme.BLACK
                 "DARK_BLUE", "DARK_GRAY" -> AppTheme.DARK
-                else -> AppTheme.entries.find { it.name == saved } ?: AppTheme.SYSTEM
+                else -> AppTheme.entries.find { it.name == saved } ?: AppTheme.DARK
             },
-            phoneColors = prefs.boolean(PHONE_COLORS, true),
+            color = AppColor.entries.find { it.name == prefs.string(COLOR) }
+                ?: if (prefs.boolean(PHONE_COLORS, false)) AppColor.PHONE else AppColor.MINT,
             floatingButton = prefs.boolean(FLOATING_BUTTON, false),
             keepHistory = prefs.boolean(KEEP_HISTORY, true),
             // Whoever already has a key knows how the app works.
@@ -118,8 +130,8 @@ class ConfigurationManager(
     fun setVocabulary(words: List<String>) = save(VOCABULARY to Vocabulary.format(words))
     fun setCustomServer(url: String, model: String) = save(CUSTOM_URL to url.trim(), CUSTOM_MODEL to model.trim())
     fun setTheme(theme: AppTheme) = save(THEME to theme.name)
-    fun setPhoneColors(on: Boolean) = save(PHONE_COLORS to on)
-    fun setFloatingButton(on: Boolean) = save(FLOATING_BUTTON to on)
+    fun setColor(color: AppColor) = save(COLOR to color.name)
+    fun forgetFloatingButton() = save(FLOATING_BUTTON to null)
     fun setKeepHistory(on: Boolean) = save(KEEP_HISTORY to on)
     fun setGuideDone() = save(GUIDE_DONE to true)
 

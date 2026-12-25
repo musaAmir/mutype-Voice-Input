@@ -12,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -81,12 +81,6 @@ fun VoiceOverlay(
     val state = session?.state?.collectAsStateWithLifecycle()?.value ?: if (microphoneRefused) REFUSED else null
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val recording = state is TranscriptionResult.Recording
-
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(session, recording) {
-        if (session != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        if (!recording) choosingLanguage = false
-    }
     BackHandler { if (choosingLanguage) choosingLanguage = false else onCancel() }
 
     val shown = remember { MutableTransitionState(false) }.apply { targetState = state != null }
@@ -117,34 +111,61 @@ fun VoiceOverlay(
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(Modifier.animateContentSize()) {
-                    when {
-                        state == null -> Unit
-                        choosingLanguage -> LanguageChoice(settings, onLanguages) { choosingLanguage = false }
-                        state is TranscriptionResult.Error -> Message(
-                            state.message,
-                            action = when {
-                                state.canRetry -> "Try again" to onRetry
-                                state.fix != null -> "Open settings" to { onFix(state.fix) }
-                                else -> "Try again" to onRestart
-                            },
-                            onClose = onCancel
-                        )
-                        // A text closes the panel, so what is left here is one without words.
-                        state is TranscriptionResult.Success && state.text.isEmpty() ->
-                            Message("No words were heard.\nSpeak a little closer to the phone.", "Try again" to onRestart, onCancel)
-                        session != null -> Listening(
-                            session, settings, waiting = !recording,
-                            onLanguage = { choosingLanguage = true }, onDone, onCancel
-                        )
-                    }
+                    Dictation(
+                        session, state, settings, choosingLanguage, { choosingLanguage = it },
+                        onLanguages, onDone, onRetry, onRestart, onFix, onCancel
+                    )
                 }
             }
         }
     }
 }
 
+/** What the panel says, both on top of an app and in the place of the keyboard. */
 @Composable
-private fun ColumnScope.Listening(
+internal fun Dictation(
+    session: VoiceSession?,
+    state: TranscriptionResult?,
+    settings: Settings,
+    choosingLanguage: Boolean,
+    onChooseLanguage: (Boolean) -> Unit,
+    onLanguages: (List<String>) -> Unit,
+    onDone: () -> Unit,
+    onRetry: () -> Unit,
+    onRestart: () -> Unit,
+    onFix: (Fix) -> Unit,
+    onCancel: () -> Unit
+) {
+    val recording = state is TranscriptionResult.Recording
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(session, recording) {
+        if (session != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (!recording) onChooseLanguage(false)
+    }
+    when {
+        state == null -> Unit
+        choosingLanguage -> LanguageChoice(settings, onLanguages) { onChooseLanguage(false) }
+        state is TranscriptionResult.Error -> Message(
+            state.message,
+            action = when {
+                state.canRetry -> "Try again" to onRetry
+                state.fix != null -> "Open settings" to { onFix(state.fix) }
+                else -> "Try again" to onRestart
+            },
+            onClose = onCancel
+        )
+        // A text closes the panel, so what is left here is one without words.
+        state is TranscriptionResult.Success && state.text.isEmpty() ->
+            Message("No words were heard.\nSpeak a little closer to the phone.", "Try again" to onRestart, onCancel)
+        session != null -> Listening(
+            session, settings, waiting = !recording,
+            onLanguage = { onChooseLanguage(true) }, onDone, onCancel
+        )
+    }
+}
+
+@Composable
+private fun Listening(
     session: VoiceSession,
     settings: Settings,
     waiting: Boolean,
@@ -212,7 +233,7 @@ private fun LanguageChoice(settings: Settings, onChange: (List<String>) -> Unit,
         }
         Button(onClose) { Text("Use") }
     }
-    LanguageList(settings.languages, settings.model.provider, onChange, Modifier.heightIn(max = 360.dp))
+    LanguageList(settings.languages, settings.model.provider, onChange, Modifier.heightIn(max = minOf(360, LocalConfiguration.current.screenHeightDp / 2).dp))
 }
 
 @Composable

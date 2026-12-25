@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">mutype</string>
+    <!-- Shown under "mutype" when choosing a keyboard. -->
+    <string name="voice_keyboard">Voice typing</string>
 </resources>

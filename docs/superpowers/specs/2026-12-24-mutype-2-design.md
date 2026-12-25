@@ -25,6 +25,7 @@ This works in 1.1. Every step of the work is checked against it.
 
 For getting text into other apps, a floating button that types through an accessibility service and
 a separate voice keyboard were both considered. The user's own flow needs neither, so neither is built.
+Version 2.1 changed that: see the end.
 
 ## Screens
 
@@ -93,3 +94,55 @@ Not possible without the user: real API keys, a real voice, and updating a signe
 
 Checked on 2026-12-24 on an Android 13 emulator with a stand-in provider and a made-up voice. Other Android
 versions, real providers and a real phone remain.
+
+## Version 2.1: a button at the keyboard
+
+The user's microphone didn't open mutype after all, and copying and pasting was too much work. They asked for a
+button that is there only while the keyboard is open, and for the text to be put in by itself.
+
+- It replaces the floating button, and the permission to show over other apps goes away.
+- An accessibility service shows it while a keyboard window is on screen, except for password fields. It can be dragged.
+- Android 13 and later: the text goes in through the service's own input connection. Older: it is pasted, which leaves it
+  on the clipboard. If the field is gone, the text is copied and a message says so.
+- A keyboard of our own was turned down: the user would lose the one they have.
+- New icon: the Greek letter mu holding a microphone.
+
+## Version 2.2: a voice keyboard, for everyone
+
+Google Play Protect refused to install 2.1 on the user's phone. It blocks downloaded apps that ask for the accessibility
+permission, by Google's own guidance, so others can expect the same.
+
+- The version for everyone has a voice keyboard instead: an Android input method with a microphone and no keys. This changes
+  the decision in 2.1. The user keeps their keyboard, because this one gives the place back after each dictation.
+- It listens as soon as someone switches to it, writes the text at the cursor, and switches back. Cancel and Back switch back
+  without writing. Password fields are never listened to.
+- If the text can't be written, because the field changed or a web page let go of it, it is copied. The end of the text is
+  read back to know that. Android 13 and later show what was copied; before that, mutype shows a message.
+- Web pages sometimes let go of the field when Android's list of keyboards closes, with any keyboard. The panel then opens
+  itself again, once, and asks for a tap in the field. Seen in about half of the tries in Chrome 109.
+- The button from 2.1 is only built with `-PkeyboardButton`. Its permission isn't in the ordinary app at all.
+
+Checked on an Android 13 emulator with Gboard, a made-up voice and a stand-in provider. Not checked: Android 15 and later,
+Android 8 and earlier, other keyboards, a real phone, a real voice, and whether Play Protect accepts the app.
+
+## Version 2.3: darker
+
+The user didn't like the colors and asked for a darker look, and still saw the old icon after updating.
+
+- Dark is the choice from the start, in gray without a tint and with one color for what can be tapped and for the voice.
+  That color is mint. Orange and the colors of the wallpaper can be chosen instead. What someone has
+  already chosen is kept.
+- Large areas are dark gray instead of filled with color.
+- The launcher icon has a new resource name, in case the phone kept its picture of the old one. It hadn't: see 2.4.
+
+## Version 2.4: a new icon, and a new name for the home screen
+
+The new resource name in 2.3 didn't help: the user's phone still showed the icon from the very first version, a white
+microphone on black. The cause was outside the app. An icon pack made in Samsung's Theme Park had a copy of the old icon,
+and showed it everywhere, even for an APK file that wasn't installed.
+
+- The icon is a mix of the two earlier ones: the sound bars from 2.0 on a dark tile, with the first bar longer, as in the
+  Greek letter mu, and one bar in orange. The user chose it among four.
+- The home screen opens `.Mutype`, another name for `MainActivity`. It was added before the cause was known, and isn't
+  needed for the icon. It stays, because changing it back could make shortcuts on the home screen disappear.
+- The names of the voice input screen and the voice keyboard are the same, so what was chosen with "Always" still holds.

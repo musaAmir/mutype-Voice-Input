@@ -2,6 +2,7 @@ package com.voiceinput.assistant.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -21,6 +22,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.voiceinput.assistant.container
 import com.voiceinput.assistant.data.model.Fix
 import com.voiceinput.assistant.data.model.TranscriptionResult
+import com.voiceinput.assistant.services.KeyboardButtonService
 import com.voiceinput.assistant.ui.components.copy
 import com.voiceinput.assistant.ui.overlay.OverlayViewModel
 import com.voiceinput.assistant.ui.overlay.VoiceOverlay
@@ -54,6 +56,8 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         enableEdgeToEdge()
         // Nobody touches the screen while talking, so keep it from turning off.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The keyboard stays open behind the panel, so that the user is back where they were afterwards.
+        if (intent.getBooleanExtra(KEYBOARD_BUTTON, false)) window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
 
         setContent {
             val settings by container.configuration.settings.collectAsStateWithLifecycle()
@@ -100,9 +104,10 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         outState.putBoolean(REFUSED, microphoneRefused)
     }
 
-    /** The floating button was tapped while the panel is open. */
+    /** The button at the keyboard was tapped while the panel is still there. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         when (viewModel.state) {
             is TranscriptionResult.Recording -> viewModel.stop()
             is TranscriptionResult.Error, is TranscriptionResult.Success -> viewModel.start()
@@ -116,7 +121,7 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         if (!isChangingConfigurations) viewModel.stop()
     }
 
-    /** Gives the text to the app that asked for it, or puts it on the clipboard if no app did. */
+    /** Gives the text to whoever asked for it, or puts it on the clipboard if nobody did. */
     private fun deliver(text: String) {
         if (isFinishing) return
         if (callingActivity != null) {
@@ -125,7 +130,7 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
                 .putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, floatArrayOf(1f))
                 .putExtra("transcribed_text", text)
             setResult(Activity.RESULT_OK, result)
-        } else {
+        } else if (!intent.getBooleanExtra(KEYBOARD_BUTTON, false) || !KeyboardButtonService.write(text)) {
             copy(text, "Copied. Paste it where you want it.")
         }
         close()
@@ -152,7 +157,13 @@ class VoiceRecognitionActivityModern : ComponentActivity() {
         overridePendingTransition(0, android.R.anim.fade_out)
     }
 
-    private companion object {
-        const val REFUSED = "microphone_refused"
+    companion object {
+        private const val REFUSED = "microphone_refused"
+        private const val KEYBOARD_BUTTON = "keyboard_button"
+
+        /** Opens the panel, whose text is then written in the field in use. */
+        fun fromKeyboardButton(context: Context): Intent = Intent(context, VoiceRecognitionActivityModern::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(KEYBOARD_BUTTON, true)
     }
 }
