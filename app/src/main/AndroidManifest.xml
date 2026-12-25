@@ -32,8 +32,8 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!--
-            What the home screen opens. Home screens remember an icon by this name, and one phone kept
-            the icon from 2025 through every update, so the name is new since version 2.4.
+            What the home screen opens, since version 2.4. Keep the name: home screens remember
+            shortcuts by it, so a new one can make them disappear.
         -->
         <activity-alias
             android:name=".Mutype"

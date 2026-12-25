@@ -133,17 +133,16 @@ The user didn't like the colors and asked for a darker look, and still saw the o
   That color is mint. Orange and the colors of the wallpaper can be chosen instead. What someone has
   already chosen is kept.
 - Large areas are dark gray instead of filled with color.
-- The launcher icon has a new resource name, in case the phone kept its picture of the old one. On an emulator the icon
-  changed at once when 2.0 was updated to 2.2, so that the new name helps is a guess.
+- The launcher icon has a new resource name, in case the phone kept its picture of the old one. It hadn't: see 2.4.
 
 ## Version 2.4: a new icon, and a new name for the home screen
 
 The new resource name in 2.3 didn't help: the user's phone still showed the icon from the very first version, a white
-microphone on black.
+microphone on black. The cause was outside the app. An icon pack made in Samsung's Theme Park had a copy of the old icon,
+and showed it everywhere, even for an APK file that wasn't installed.
 
 - The icon is a mix of the two earlier ones: the sound bars from 2.0 on a dark tile, with the first bar longer, as in the
   Greek letter mu, and one bar in orange. The user chose it among four.
-- The home screen opens `.Mutype`, another name for `MainActivity`. Home screens usually remember icons, and icons people
-  have chosen themselves, by that name. That this is what happened on the phone is a guess. The price is that a shortcut on
-  the home screen can disappear once, with the update.
+- The home screen opens `.Mutype`, another name for `MainActivity`. It was added before the cause was known, and isn't
+  needed for the icon. It stays, because changing it back could make shortcuts on the home screen disappear.
 - The names of the voice input screen and the voice keyboard are the same, so what was chosen with "Always" still holds.
